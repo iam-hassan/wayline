@@ -68,6 +68,24 @@ test("keyboard users can inspect the highest risk on an alternate route", async 
   await expect(page.locator(".checkpoint")).toContainText("High risk");
 });
 
+test("sample snowfall appears in the checkpoint list and map at the same ETA", async ({
+  page,
+}) => {
+  await page
+    .getByRole("button", { name: "View details for Via US-30" })
+    .click();
+  const stop = page.getByRole("button", { name: /Mile 50 / });
+  await expect(stop).toContainText("0.86 in/h");
+  await stop.click();
+  const popup = page.locator(".checkpoint");
+  await expect(popup).toContainText("Moderate risk");
+  await expect(
+    popup.getByRole("img", { name: "Snow" }).locator(".."),
+  ).toHaveText("0.86 in/h");
+  await page.getByRole("button", { name: "+6h", exact: true }).click();
+  await expect(popup).toContainText("0.86 in/h");
+});
+
 test("saved trips persist and can be removed", async ({ page }) => {
   await page.getByRole("button", { name: "Save trip", exact: true }).click();
   await page.reload();

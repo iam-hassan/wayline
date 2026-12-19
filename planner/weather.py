@@ -16,7 +16,7 @@ POOL = ThreadPoolExecutor(max_workers=3)
 
 
 def simulated(lat, lon, hours):
-    """Two moving weather systems for the reproducible Chicago example only."""
+    """Moving rain and snow bands for the reproducible Chicago example only."""
 
     def cell(x, y, width, height):
         return math.exp(-(((lon - x) / width) ** 2) - ((lat - y) / height) ** 2)
@@ -24,10 +24,16 @@ def simulated(lat, lon, hours):
     north = cell(-85.8 + 1.25 * math.sin(hours / 6), 41.78 - 0.46 * math.sin(hours / 4), 1, 0.41)
     south = cell(-86.6 + 0.9 * math.sin(hours / 4), 39.94 + 0.40 * math.sin(hours / 5), 0.92, 0.56)
     front = cell(-82.7 - 2.4 * math.sin(hours / 9), 40.9, 0.56, 0.65)
+    # A snow band crosses the south end of Lake Michigan after departure.
+    # The northern storm also transitions from rain to snow on its colder side.
+    lake = cell(-87.62 + 0.5 * hours, 41.58, 0.85, 0.37)
+    snow_fraction = min(1, max(0, (lat - 41.32) / 0.35))
+    rain = 0.52 * north * (1 - snow_fraction) + 0.34 * south + 0.14 * front
+    snow = 1.85 * north * snow_fraction + 0.75 * lake
     return (
         round(10 + 39 * north + 27 * south + 17 * front, 1),
-        round(0.52 * north + 0.34 * south + 0.14 * front, 3),
-        0,
+        round(rain, 3),
+        round(snow, 2),
     )
 
 

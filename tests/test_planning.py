@@ -69,6 +69,23 @@ class TripAPI(SimpleTestCase):
                 self.assertAlmostEqual(sum(r["exposure"]), r["miles"], places=4)
                 self.assertTrue(all(len(p["forecast"]) == 49 for p in pts))
 
+    def test_sample_snow_affects_arrival_and_forecast(self):
+        routes = self.post(demo=True, load=32000, interval=25).json()["routes"]
+        best, fastest, northern = routes
+        self.assertEqual(best["name"], "Via US-30")
+        self.assertEqual(fastest["exposure"][2] - best["exposure"][2], 50)
+        # Wind and rain are both low at mile 50. Only snow raises the score.
+        point = best["points"][2]
+        self.assertLess(point["wind"], 25)
+        self.assertLess(point["rain"], 0.1)
+        self.assertEqual((point["snow"], point["risk"]), (0.86, 1))
+        self.assertEqual(point["forecast"][1][2:], [0.86, 1])
+        self.assertEqual(point["forecast"][6][2:], [0, 0])
+        self.assertEqual(northern["points"][3]["risk"], 2)
+        self.assertGreaterEqual(northern["points"][3]["snow"], 1)
+        heavy = self.post(demo=True, load=42500, interval=25).json()["routes"]
+        self.assertEqual(heavy[-1]["peak"], 3)
+
     def test_invalid_input(self):
         for payload in [
             dict(load=True, interval=25),

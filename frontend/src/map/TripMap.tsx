@@ -173,7 +173,7 @@ function Callouts({
       const left = bounds.left + 10;
       const right = tools.left - 8;
       popup.options.maxWidth = Math.max(190, Math.min(290, right - left - 36));
-      popup.options.minWidth = Math.min(240, popup.options.maxWidth);
+      popup.options.minWidth = Math.min(280, popup.options.maxWidth);
       popup.update();
       const box = popup.getElement()!.getBoundingClientRect();
       const x = Math.min(
