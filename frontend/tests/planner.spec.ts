@@ -1,0 +1,152 @@
+import type { Trip } from "../src/trip";
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".option")).toHaveCount(3);
+});
+
+test("forecast time changes the overlay but keeps ETA risk and ranking", async ({
+  page,
+}) => {
+  const card = page.locator(".active").first();
+  await expect(card).toContainText("Via US-30");
+  const layer = page.locator(".weather-layer");
+  await expect(layer).toHaveAttribute("src", /^data:image/);
+  const before = await layer.getAttribute("src");
+  await page.getByRole("button", { name: "+48h" }).click();
+  await expect(page.getByRole("slider")).toHaveValue("48");
+  await expect
+    .poll(async () => (await layer.getAttribute("src")) !== before)
+    .toBeTruthy();
+  await expect(card).toContainText("Moderate risk");
+  await page.getByRole("button", { name: "Play forecast" }).click();
+  await expect(page.getByRole("slider")).toHaveValue("1");
+  await page.getByRole("button", { name: "Pause forecast" }).click();
+  await page.getByRole("switch").click();
+  await expect(layer).toHaveCount(0);
+});
+
+test("route cards, map callouts and checkpoints stay synchronized", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Select Via I-70" }).click();
+  await expect(page.locator(".option.active")).toContainText("I-70");
+  await page.getByRole("button", { name: "View details for Via I-70" }).click();
+  await page.getByRole("button", { name: /Mile 125 / }).click();
+  await expect(page.locator(".checkpoint")).toContainText("Mile 125");
+  await page.getByRole("button", { name: "Close checkpoint" }).click();
+  await page.getByRole("button", { name: "Route options" }).click();
+  await page.getByLabel("Checkpoint interval").selectOption("50");
+  await expect(
+    page.getByText("50 mi intervals", { exact: false }).first(),
+  ).toBeAttached();
+  await expect(page.locator(".loading")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "View details for Via US-30" })
+    .click();
+  await expect(page.locator(".stop")).toHaveCount(8);
+});
+
+test("saved trips persist and can be removed", async ({ page }) => {
+  await page.getByRole("button", { name: "Save trip", exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Saved trips" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Columbus, OH");
+  await page.getByRole("button", { name: "Remove trip" }).click();
+  await expect(page.getByRole("dialog")).toContainText("No saved trips yet");
+});
+
+test("new trip validates city selection and recovers from service errors", async ({
+  page,
+}) => {
+  await page.route("**/api/cities?*", (route) =>
+    route.fulfill({
+      json: {
+        cities: [
+          {
+            name: "Austin, TX",
+            lat: 30.27,
+            lon: -97.74,
+            zone: "America/Chicago",
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/trips", (route) =>
+    route.fulfill({
+      status: 503,
+      json: { error: "Weather temporarily unavailable" },
+    }),
+  );
+  await page.getByRole("button", { name: "New trip" }).click();
+  await page.getByLabel("Origin", { exact: true }).fill("Austin");
+  await page.getByRole("option", { name: "Austin, TX" }).click();
+  await page.getByLabel("Destination", { exact: true }).fill("Test");
+  await page.getByLabel("Load weight").fill("42000");
+  await page.getByRole("button", { name: "Compare routes" }).click();
+  await expect(page.getByRole("alert")).toContainText("suggestions");
+  await page.getByLabel("Destination", { exact: true }).fill("Austin");
+  await page.getByRole("option", { name: "Austin, TX" }).click();
+  await page.getByRole("button", { name: "Compare routes" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Weather temporarily unavailable",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".option")).toHaveCount(3);
+});
+
+test("phone layout fits the viewport and the map can expand", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(375);
+  await page.getByRole("button", { name: "Expand map" }).click();
+  await expect(page.locator("aside")).toBeHidden();
+  await page.getByRole("button", { name: "Exit full map" }).click();
+  await expect(page.locator("aside")).toBeVisible();
+});
+
+test("core interface has no serious accessibility violations", async ({
+  page,
+}) => {
+  const report = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const issues = report.violations
+    .filter((v) => ["critical", "serious"].includes(v.impact || ""))
+    .map((v) => [v.id, v.nodes.map((n) => n.target)]);
+  expect(issues).toEqual([]);
+});
+
+test("changing corridors after inspecting a checkpoint draws fresh roads", async ({
+  page,
+}) => {
+  const response = await page.request.post("/api/trips", {
+    data: { demo: true, interval: 25, load: 32000 },
+  });
+  const moved: Trip = await response.json();
+  // Relocate the complete fixture to exercise a long-distance map reset offline.
+  moved.origin.lat -= 9;
+  moved.destination.lat -= 9;
+  moved.origin.name = "New origin";
+  for (const route of moved.routes) {
+    route.geometry = route.geometry.map(([a, b]) => [a - 9, b]);
+    for (const point of route.points) point.lat -= 9;
+  }
+  await page
+    .getByRole("button", { name: "View details for Via US-30" })
+    .click();
+  await page.locator(".stop").nth(5).click();
+  await expect(page.locator(".checkpoint")).toBeVisible();
+  await page.route("**/api/trips", (r) => r.fulfill({ json: moved }));
+  await page.getByRole("button", { name: "New trip" }).click();
+  await page.getByRole("button", { name: /Explore sample/ }).click();
+  await expect(page.locator(".origin")).toContainText("New origin");
+  await expect(page.locator(".checkpoint")).toHaveCount(0);
+  const roads = page.locator(".leaflet-overlay-pane svg");
+  await expect(roads.locator("path[stroke='#215ff5']").first()).toBeVisible();
+  expect((await roads.boundingBox())!.width).toBeGreaterThan(500);
+});
