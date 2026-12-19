@@ -1,0 +1,54 @@
+# How a trip is calculated
+
+The client sends two cities, departure in the origin’s local clock, a payload in pounds and a checkpoint interval. Django validates inputs, converts to UTC, computes the trip and returns one result that can be explored without additional weather calls. No user accounts or database are required.
+
+## Request path
+
+```mermaid
+flowchart LR
+    A[React] -->|city prefix| B[Django views]
+    A -->|trip request| B
+    B --> C[Trip service]
+    B --> D[Open-Meteo geocoding]
+    C --> E[Valhalla truck routes]
+    E --> F[Distance sampling and ETA]
+    F --> G[Open-Meteo hourly forecasts]
+    G --> H[Risk and mileage]
+    H --> I[Ranked routes]
+    I --> A
+```
+
+### Routing and sampling
+
+1. Request two alternatives with Valhalla's truck profile. If necessary, try a bounded sequence of perpendicular midpoint offsets with a through waypoint. Discard routes over 1.65 times the first route's distance and near-duplicates sharing over 92% of the smaller route's rounded vertex set. This is a heuristic. A limited road network can yield fewer than three options.
+2. Decode each leg at polyline precision 6. Distribute maneuver time and distance across its vertices in proportion to local segment lengths. Normalize to the API totals and use binary search to interpolate position and elapsed time at each mile mark. Always include origin and destination.
+3. Use UTC instants throughout. The form rejects nonexistent and ambiguous daylight-saving times. The overview shows destination-local arrival and the list shows a consistent origin clock for comparisons.
+
+### Weather and scoring
+
+Open-Meteo supplies mph and inches directly. Wind is linearly interpolated between hourly observations. The hourly accumulation ending at the next whole hour supplies rain plus showers and snowfall, using the precise hour if arrival is on the hour. We request enough data for both the 48-hour forecast and the latest ETA. Missing weather fails the request.
+
+| Risk score | Wind (mph) | Rain (in/h) | Snow (in/h) |
+|---|---:|---:|---:|
+| 0 · Low | <25 | <0.10 | <0.5 |
+| 1 · Moderate | [25, 35) | [0.10, 0.25) | [0.5, 1) |
+| 2 · High | [35, 45) | [0.25, 0.50) | [1, 2) |
+| 3 · Severe | [45, 55) | [0.50, 1] | [2, 3] |
+| 4 · No Travel | ≥55 | >1 | >3 |
+
+At shared precipitation boundaries, the higher risk wins. The final upper limits are inclusive at Severe. A load over 30,000 lb makes wind of at least 45 mph No Travel. A load over 40,000 lb makes 35–44.99 mph Severe. The worst condition applies.
+
+Each interval contributes half its length to either endpoint. This accounts for a partial final interval and keeps the sum equal to route mileage. Average risk is the sum of score times miles divided by total miles. Any No Travel checkpoint disqualifies a route. Eligible routes sort lexicographically by severe miles, high miles, average risk and seconds. If every option is blocked the recommendation is withheld.
+
+### Rendering and caching
+
+- Route lines and ETA markers use Leaflet SVG paths. The forecast layer uses a separate Mercator raster, updated with a single animation-frame callback. Its spatial weights are computed once per trip and normalized to avoid overstating the risk of overlapping routes. Color between samples is illustrative.
+- Checkpoint risk is fixed at arrival. The slider shows weather at a common instant across the corridor, from departure through hour 48. It doesn't shift the departure or recalculate the recommendation.
+- City results cache for 24 hours, route sets for six hours (five minutes when incomplete), weather for 15 minutes. A warm process can reuse these values. Cold starts create fresh caches. Forecast requests use batches of up to 60 positions and at most three workers per process.
+- Saved inputs live in browser local storage. There is no server-side trip history. External services receive city queries or coordinates needed for the request.
+
+## Provider notes
+
+The sample uses three compact [Valhalla](https://github.com/valhalla/valhalla) truck routes based on [OpenStreetMap](https://www.openstreetmap.org/copyright) data, including one via the Toledo area. Its two moving weather systems are simulated for repeatable comparisons. Live weather comes from [Open-Meteo](https://open-meteo.com/en/docs) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The map uses [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/) with a standard OpenStreetMap fallback.
+
+For production traffic use a dedicated routing provider, a contracted weather plan, shared caching and rate limiting. The public endpoints are for low-volume evaluation. Neither the generic truck profile nor the assessment rules check actual vehicle dimensions, gross axle limits, legal hours, closures or all road hazards.
