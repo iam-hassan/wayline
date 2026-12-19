@@ -423,7 +423,7 @@ export default function TripMap(props: Props) {
       {map && <Roads {...props} map={map} />}
       {map && visible && selected.peak !== 4 && (
         <TruckPosition
-          key={selected.id}
+          key={"truck-" + selected.id}
           map={map}
           hour={hour}
           route={selected}
@@ -434,7 +434,7 @@ export default function TripMap(props: Props) {
         <section
           aria-label="Selected route"
           className="map-summary float"
-          key={selected.id}
+          key={"summary-" + selected.id}
         >
           <strong>
             <span className="swatch" style={{ color }} />

@@ -121,12 +121,21 @@ test("phone layout fits the viewport and the map can expand", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("same key")) warnings.push(message.text());
+  });
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(375);
   await page.getByRole("button", { name: "Expand map" }).click();
   await expect(page.locator("aside")).toBeHidden();
   await expect(page.getByLabel("Selected route")).toContainText("ETA");
+  await page.getByRole("button", { name: "Select Via I-70" }).click();
+  await expect(page.getByLabel("Selected route")).toContainText("I-70");
+  await expect(page.locator(".vehicle")).toHaveCount(1);
   await page.getByRole("button", { name: "Exit full map" }).click();
   await expect(page.locator("aside")).toBeVisible();
+  await expect(page.locator(".option.active")).toContainText("I-70");
+  expect(warnings).toEqual([]);
 });
 
 test("core interface has no serious accessibility violations", async ({
