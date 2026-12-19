@@ -5,6 +5,59 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".option")).toHaveCount(3);
 });
 
+test("editing the sample keeps I-90 and its weather across the weight cutoff", async ({
+  page,
+}) => {
+  const route = page.locator(".option").filter({ hasText: "Via I-90" });
+  await route.locator(".route-main").click();
+  await expect(route).toContainText("High risk");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  for (const [load, severe] of [
+    [42500, true],
+    [40000, false],
+    [40001, true],
+    [32000, false],
+  ] as const) {
+    await button("Edit trip").click();
+    const weight = page.getByLabel("Load weight");
+    await weight.fill(String(load));
+    const response = page.waitForResponse((r) =>
+      r.url().endsWith("/api/trips"),
+    );
+    if (load === 42500)
+      await button("Explore sample trip with simulated weather").click();
+    else await weight.press("Enter");
+    const data = await (await response).json();
+    expect(data).toMatchObject({ demo: true, load, interval: 25 });
+    await expect(route).toHaveClass(/active/);
+    await expect(route).toContainText(severe ? "Severe risk" : "High risk");
+    await button("View details for Via I-90").click();
+    const point = page.getByRole("button", { name: /Mile 125 / });
+    await expect(point).toContainText("38.5 mph");
+    await expect(point).toContainText(severe ? "Severe risk" : "High risk");
+    await expect(page.locator(".breakdown")).toContainText(
+      severe ? "Severe · 75 mi" : "High · 125 mi",
+    );
+    await button("Route options").click();
+  }
+});
+
+test("live weather on an unchanged sample requires an explicit switch", async ({
+  page,
+}) => {
+  await page.route("**/api/trips", (route) =>
+    route.fulfill({ status: 503, json: { error: "Offline" } }),
+  );
+  await page.getByRole("button", { name: "Edit trip" }).click();
+  const req = page.waitForRequest("**/api/trips");
+  await page
+    .getByRole("button", { name: "Switch to live routes and weather" })
+    .click();
+  expect((await req).postDataJSON().demo).toBe(false);
+  await expect(page.getByRole("alert")).toHaveText("Offline");
+});
+
 test("a full city label can be pasted, but spelling hints require selection", async ({
   page,
 }) => {

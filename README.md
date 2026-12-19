@@ -14,7 +14,7 @@ Wayline compares US truck routes using the weather expected **when the truck rea
 - Select **Mile 50** in the US-30 checkpoint list. Wind and rain are Low, but 0.86 inches of snow per hour raises the risk to Moderate.
 - Select an orange segment on the I-70 card to inspect the arrival forecast at that mile. With the keyboard, focus the strip and press Enter to jump to the first checkpoint with the highest risk.
 - Press play to follow the truck's projected position. The heatmap shows one instant across all routes and continues through hour 48. Checkpoint colors stay fixed at each ETA.
-- Choose **Edit trip**, enter 42,500 lb and select **Explore sample trip with simulated weather**. The I-90 route changes from High to Severe due to the wind rule.
+- Choose **Edit trip**, enter 42,500 lb and select **Explore sample trip with simulated weather**. At mile 125 on I-90, wind stays at 38.5 mph while risk changes from High to Severe. **Switch to live routes and weather** requests a different forecast and may return different roads.
 - For a live forecast, choose **New trip**. Select two US cities, set departure in the origin's time zone, enter a payload and choose 10, 25 or 50 miles. **Compare routes** calls the live providers.
 
 ## Run locally
@@ -42,6 +42,7 @@ Open [localhost:8000](http://localhost:8000). For hot reload, keep Django runnin
 
 ```sh
 python manage.py test tests
+python -m scripts.verify_load
 python -m pip install ruff==0.17.8
 ruff check planner tests api manage.py
 ruff format --check planner tests api manage.py
@@ -50,6 +51,8 @@ npm run check
 npx playwright install chromium
 npm test
 ```
+
+`python -m scripts.verify_load` prints expected and actual figures for 210 threshold cases and 90 sample route checks. It compares arrival and hourly risks with the weather held fixed as the weight rises.
 
 Playwright starts both development servers automatically when run from the active virtual environment. Browser tests cover route selection, heatmap playback, checkpoint navigation, forms, provider failures, mobile layout, saved trips and an axe accessibility scan. CI also builds the production client on each push and pull request.
 

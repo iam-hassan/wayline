@@ -28,6 +28,12 @@ export function TripForm({
   const [warning, setWarning] = useState("");
   const zone = origin?.zone ?? "America/Chicago";
   const local = departure ?? inputDate(defaultTime, zone);
+  // A weight or spacing edit must not fetch a different forecast.
+  const keepSample =
+    initial?.demo &&
+    origin?.name === initial.origin?.name &&
+    destination?.name === initial.destination?.name &&
+    local === initial.departure;
   function changed() {
     setWarning("");
     if (error) clearError();
@@ -46,6 +52,23 @@ export function TripForm({
       onChange={changed}
       onSubmit={(e) => {
         e.preventDefault();
+        const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+          "value",
+        );
+        if (action === "sample" || (!action && keepSample)) {
+          if (!validLoad()) return;
+          if (keepSample && !load) {
+            setWarning("Enter the load weight in pounds.");
+            return;
+          }
+          setWarning("");
+          submit({
+            ...sample,
+            interval,
+            load: load ? Number(load) : sample.load,
+          });
+          return;
+        }
         if (!origin || !destination) {
           setWarning("Choose an origin and destination from the suggestions.");
           return;
@@ -146,32 +169,44 @@ export function TripForm({
             {warning || error}
           </p>
         )}
-        <button className="primary wide" type="submit">
+        {initial?.demo && (
+          <small role="status">
+            {keepSample
+              ? "Sample weather stays the same when you change the load or checkpoint spacing."
+              : "Changing the cities or departure uses live routes and weather."}
+          </small>
+        )}
+        <button
+          className="primary wide"
+          type="submit"
+          value={keepSample ? "sample" : "live"}
+          formNoValidate={!!keepSample}
+        >
           {busy ? (
             <>
               <LoaderCircle className="spin" />
               Checking routes and weather…
             </>
+          ) : keepSample ? (
+            "Explore sample trip with simulated weather"
           ) : (
             <>
-              Compare routes <ArrowRight />
+              {initial?.demo
+                ? "Compare routes with live weather"
+                : "Compare routes"}{" "}
+              <ArrowRight />
             </>
           )}
         </button>
         <button
           className="link wide"
-          type="button"
-          onClick={() => {
-            if (!validLoad()) return;
-            setWarning("");
-            submit({
-              ...sample,
-              interval,
-              load: load ? Number(load) : sample.load,
-            });
-          }}
+          type="submit"
+          value={keepSample ? "live" : "sample"}
+          formNoValidate={!keepSample}
         >
-          Explore sample trip with simulated weather
+          {keepSample
+            ? "Switch to live routes and weather"
+            : "Explore sample trip with simulated weather"}
         </button>
       </fieldset>
     </form>

@@ -97,7 +97,7 @@ export default function App() {
     inspect(null);
   }, []);
   const load = useCallback(
-    async (request: RequestTrip, initial = false) => {
+    async (request: RequestTrip, initial = false, keepRoute?: string) => {
       controller.current?.abort();
       const c = new AbortController();
       controller.current = c;
@@ -109,7 +109,10 @@ export default function App() {
         const next = await getTrip(request, c.signal);
         if (c.signal.aborted) return;
         setTrip(next);
-        select(next.routes[0]);
+        select(
+          next.routes.find((route) => route.name === keepRoute) ??
+            next.routes[0],
+        );
         open(false);
         if (!initial) setPanel(null);
         setFull(false);
@@ -267,7 +270,7 @@ export default function App() {
                     inputDate(Date.now() / 1000 - 900, trip.origin.zone)
                 )
                   edit({ ...current, interval });
-                else load({ ...current, interval });
+                else load({ ...current, interval }, false, selected.name);
               }}
               inspect={(pt) => {
                 inspect(pt);
@@ -355,7 +358,16 @@ export default function App() {
           {(panel === "edit" || panel === "new") && (
             <TripForm
               initial={draft}
-              submit={load}
+              submit={(request) => {
+                const sameTrip =
+                  trip &&
+                  request.demo === trip.demo &&
+                  (request.demo ||
+                    (request.origin?.name === trip.origin.name &&
+                      request.destination?.name === trip.destination.name &&
+                      request.departure === current?.departure));
+                load(request, false, sameTrip ? selected?.name : undefined);
+              }}
               busy={busy}
               error={error}
               clearError={() => setError("")}

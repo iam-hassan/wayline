@@ -160,6 +160,12 @@ fieldset {
 .wide {
   width: 100%;
 }
+.trip-form .primary {
+  height: auto;
+  min-height: 42px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
 .link.wide {
   font-size: 12px;
 }
