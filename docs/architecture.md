@@ -21,9 +21,9 @@ flowchart LR
 
 ### City suggestions
 
-Opening the trip form loads the 1,000 most populous places in a separate browser asset. Django searches the full US directory, filtered by state when provided. Both lists use the same population ordering and aliases. The browser debounces requests for 150 ms, cancels outdated queries and caches the last 80 searches. Unlisted queries with at least three characters can use Open-Meteo geocoding.
+Opening the trip form loads the 1,000 most populous places in a separate browser asset. Django searches the full US directory, filtered by state when provided. Both lists use the same population ordering and aliases. The browser debounces requests for 150 ms, cancels outdated queries and caches the last 80 searches. Pasting an exact city and state label selects that result on blur. After an empty lookup, spelling suggestions from the browser directory require explicit selection. Unlisted queries with at least three characters can use Open-Meteo geocoding.
 
-Run `python scripts/build_cities.py` to regenerate both indexes from the [GeoNames cities1000 extract](https://download.geonames.org/export/dump/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The script filters US places, excludes abandoned settlements and city sections, standardizes New York's label, and keeps the most populous record for each city and state.
+Run `python scripts/build_cities.py` to regenerate both indexes from the [GeoNames cities1000 extract](https://download.geonames.org/export/dump/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The script filters US places, excludes abandoned settlements, city sections and entries marked historical or duplicate, standardizes New York's label, and keeps the most populous record for each city and state.
 
 ### Routing and sampling
 

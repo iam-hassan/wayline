@@ -23,13 +23,46 @@ import {
   type Route,
   type RequestTrip,
   type Checkpoint,
+  type City,
 } from "./trip";
 
 type Panel = "new" | "edit" | "guide" | "saved";
 const storage = "wayline.saved.v1";
+function validCity(city?: City) {
+  if (
+    !city ||
+    typeof city.name !== "string" ||
+    !city.name.trim() ||
+    typeof city.zone !== "string" ||
+    !Number.isFinite(city.lat) ||
+    !Number.isFinite(city.lon)
+  )
+    return false;
+  try {
+    inputDate(0, city.zone);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function validSavedTrip(v: RequestTrip) {
+  return (
+    v &&
+    typeof v.demo === "boolean" &&
+    validCity(v.origin) &&
+    validCity(v.destination) &&
+    [10, 25, 50].includes(v.interval) &&
+    Number.isInteger(v.load) &&
+    v.load >= 0 &&
+    v.load <= 200000 &&
+    typeof v.departure === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v.departure)
+  );
+}
 function savedTrips(): RequestTrip[] {
   try {
-    return JSON.parse(localStorage.getItem(storage) ?? "[]");
+    const stored = JSON.parse(localStorage.getItem(storage) ?? "[]");
+    return Array.isArray(stored) ? stored.filter(validSavedTrip) : [];
   } catch {
     return [];
   }
@@ -52,10 +85,12 @@ export default function App() {
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState<RequestTrip>();
+  const [adjusted, setAdjusted] = useState(false);
   const [full, setFull] = useState(false);
   const [saved, setSaved] = useState(savedTrips);
   const [notice, notify] = useState("");
   const controller = useRef<AbortController | null>(null);
+  const loadingInitial = useRef(false);
   const side = useRef<HTMLElement>(null);
   const select = useCallback((route: Route) => {
     setSelected(route);
@@ -66,6 +101,7 @@ export default function App() {
       controller.current?.abort();
       const c = new AbortController();
       controller.current = c;
+      loadingInitial.current = initial;
       setBusy(true);
       setError("");
       const timer = setTimeout(() => c.abort("timeout"), 60000);
@@ -91,7 +127,10 @@ export default function App() {
           );
       } finally {
         clearTimeout(timer);
-        if (controller.current === c) setBusy(false);
+        if (controller.current === c) {
+          loadingInitial.current = false;
+          setBusy(false);
+        }
       }
     },
     [select],
@@ -120,15 +159,21 @@ export default function App() {
     return () => window.removeEventListener("keydown", key);
   }, [panel, point]);
   function close() {
-    if (trip || !busy) {
+    if (!loadingInitial.current) {
       controller.current?.abort();
       setBusy(false);
     }
     setError("");
     setPanel(null);
   }
+  function showPanel(next: Panel) {
+    // A late interval refresh must not dismiss a newly opened form.
+    if (busy && !loadingInitial.current) close();
+    setPanel(next);
+  }
   function edit(request?: RequestTrip) {
     setError("");
+    setAdjusted(false);
     if (
       request?.origin &&
       request.departure &&
@@ -138,10 +183,10 @@ export default function App() {
         ...request,
         departure: inputDate(initialDeparture(), request.origin.zone),
       };
-      notify("Past departure updated to the next available time.");
+      setAdjusted(true);
     }
     setDraft(request);
-    setPanel(request ? "edit" : "new");
+    showPanel(request ? "edit" : "new");
   }
   function toggleSave(v: RequestTrip) {
     const rest = saved.filter((x) => keyOf(x) !== keyOf(v));
@@ -179,7 +224,7 @@ export default function App() {
             <RouteIcon />
             Route planner
           </button>
-          <button onClick={() => setPanel("saved")} aria-label="Saved trips">
+          <button onClick={() => showPanel("saved")} aria-label="Saved trips">
             <Bookmark />
             <span>Saved trips</span>
           </button>
@@ -188,7 +233,7 @@ export default function App() {
           <button
             className="guide-button"
             aria-label="Risk guide"
-            onClick={() => setPanel("guide")}
+            onClick={() => showPanel("guide")}
           >
             <BookOpen />
             <span>Risk guide</span>
@@ -215,7 +260,15 @@ export default function App() {
               edit={() => edit(current)}
               save={() => toggleSave(current)}
               saved={saved.some((x) => keyOf(x) === keyOf(current))}
-              interval={(interval) => load({ ...current, interval })}
+              interval={(interval) => {
+                if (
+                  !current.demo &&
+                  current.departure! <
+                    inputDate(Date.now() / 1000 - 900, trip.origin.zone)
+                )
+                  edit({ ...current, interval });
+                else load({ ...current, interval });
+              }}
               inspect={(pt) => {
                 inspect(pt);
                 if (innerWidth <= 760)
@@ -239,6 +292,7 @@ export default function App() {
             point={point}
             inspect={inspect}
             full={full}
+            paused={!!panel || busy}
             expand={() => setFull((v) => !v)}
           />
           {trip.demo && (
@@ -299,7 +353,14 @@ export default function App() {
           close={close}
         >
           {(panel === "edit" || panel === "new") && (
-            <TripForm initial={draft} submit={load} busy={busy} error={error} />
+            <TripForm
+              initial={draft}
+              submit={load}
+              busy={busy}
+              error={error}
+              clearError={() => setError("")}
+              adjusted={adjusted}
+            />
           )}
           {panel === "guide" && <Guide />}
           {panel === "saved" && (

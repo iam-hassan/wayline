@@ -5,24 +5,29 @@ import { useEffect, useState } from "react";
 export function Timeline({
   trip,
   selected,
+  paused,
   hour,
   setHour,
 }: {
   trip: Trip;
   selected: Route;
+  paused: boolean;
   hour: number;
   setHour: (n: number) => void;
 }) {
   const [playing, play] = useState(false);
   useEffect(() => {
-    if (!playing) return;
+    play(false);
+  }, [trip, paused]);
+  useEffect(() => {
+    if (!playing || paused) return;
     if (hour >= 48) {
       play(false);
       return;
     }
     const timer = setTimeout(() => setHour(hour + 1), 880);
     return () => clearTimeout(timer);
-  }, [hour, playing, setHour]);
+  }, [hour, playing, paused, setHour]);
   const ts = trip.departure + 3600 * hour;
   const finished = hour * 3600 >= selected.seconds;
   const status =

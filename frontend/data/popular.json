@@ -1,4 +1,4 @@
-{"aliases": {"ny": "New York, NY", "nyc": "New York, NY", "newyorkcity": "New York, NY", "la": "Los Angeles, CA", "sf": "San Francisco, CA", "dc": "Washington, DC", "okc": "Oklahoma City, OK", "slc": "Salt Lake City, UT"}, "cities": [
+{"aliases": {"ny": "New York, NY", "nycity": "New York, NY", "nyc": "New York, NY", "newyorkcity": "New York, NY", "la": "Los Angeles, CA", "sf": "San Francisco, CA", "dc": "Washington, DC", "okc": "Oklahoma City, OK", "slc": "Salt Lake City, UT"}, "cities": [
 ["New York", "NY", 40.71427, -74.00597, "America/New_York"],
 ["Los Angeles", "CA", 34.05223, -118.24368, "America/Los_Angeles"],
 ["Brooklyn", "NY", 40.6501, -73.94958, "America/New_York"],
@@ -893,7 +893,6 @@
 ["Monroe", "LA", 32.50931, -92.1193, "America/Chicago"],
 ["Parker", "CO", 39.5186, -104.76136, "America/Denver"],
 ["La Mirada", "CA", 33.91724, -118.01201, "America/Los_Angeles"],
-["Redford DUPLICATE OF https://www.geonames.org/5006917/redford.html", "MI", 42.39475, -83.29554, "America/Detroit"],
 ["Minot", "ND", 48.23251, -101.29627, "America/Chicago"],
 ["Aloha", "OR", 45.49428, -122.86705, "America/Los_Angeles"],
 ["Saginaw", "MI", 43.41947, -83.95081, "America/Detroit"],
@@ -998,5 +997,6 @@
 ["Danville", "CA", 37.82159, -121.99996, "America/Los_Angeles"],
 ["Oakland Park", "FL", 26.17231, -80.13199, "America/New_York"],
 ["Attleboro", "MA", 41.94454, -71.28561, "America/New_York"],
-["Severn", "MD", 39.13705, -76.6983, "America/New_York"]
+["Severn", "MD", 39.13705, -76.6983, "America/New_York"],
+["Blacksburg", "VA", 37.22957, -80.41394, "America/New_York"]
 ]}

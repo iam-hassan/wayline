@@ -9,29 +9,48 @@ export function TripForm({
   submit,
   busy,
   error,
+  clearError,
+  adjusted,
 }: {
   initial?: RequestTrip;
   submit: (v: RequestTrip) => void;
   busy: boolean;
   error: string;
+  clearError: () => void;
+  adjusted: boolean;
 }) {
   const [origin, setOrigin] = useState(initial?.origin);
   const [destination, setDestination] = useState(initial?.destination);
   const [load, setLoad] = useState(String(initial?.load ?? ""));
   const [interval, setInterval] = useState(initial?.interval ?? 25);
-  const [departure, setDeparture] = useState(initial?.departure ?? "");
+  const [defaultTime] = useState(initialDeparture);
+  const [departure, setDeparture] = useState(initial?.departure);
   const [warning, setWarning] = useState("");
   const zone = origin?.zone ?? "America/Chicago";
-  const local = departure || inputDate(initialDeparture(), zone);
+  const local = departure ?? inputDate(defaultTime, zone);
+  function changed() {
+    setWarning("");
+    if (error) clearError();
+  }
+  function validLoad() {
+    const weight = Number(load);
+    if (!Number.isInteger(weight) || weight < 0 || weight > 200000) {
+      setWarning("Enter a whole load weight from 0 to 200,000 lb.");
+      return false;
+    }
+    return true;
+  }
   return (
     <form
       className="trip-form"
+      onChange={changed}
       onSubmit={(e) => {
         e.preventDefault();
         if (!origin || !destination) {
           setWarning("Choose an origin and destination from the suggestions.");
           return;
         }
+        if (!validLoad()) return;
         setWarning("");
         submit({
           origin,
@@ -50,7 +69,7 @@ export function TripForm({
             value={origin}
             change={(v) => {
               setOrigin(v);
-              setWarning("");
+              changed();
             }}
           />
           <button
@@ -61,7 +80,7 @@ export function TripForm({
             onClick={() => {
               setOrigin(destination);
               setDestination(origin);
-              setDeparture("");
+              changed();
             }}
           >
             <ArrowDownUp />
@@ -71,7 +90,7 @@ export function TripForm({
             value={destination}
             change={(v) => {
               setDestination(v);
-              setWarning("");
+              changed();
             }}
           />
         </div>
@@ -89,6 +108,12 @@ export function TripForm({
             onChange={(e) => setDeparture(e.target.value)}
           />
         </label>
+        {adjusted && departure === initial?.departure && (
+          <small role="status">
+            The previous departure has passed. We selected the next available
+            time.
+          </small>
+        )}
         <label>
           Load weight
           <span className="field">
@@ -108,7 +133,13 @@ export function TripForm({
         </label>
         <div>
           <label>Checkpoint interval</label>
-          <IntervalPicker value={interval} onChange={setInterval} />
+          <IntervalPicker
+            value={interval}
+            onChange={(n) => {
+              changed();
+              setInterval(n);
+            }}
+          />
         </div>
         {(warning || error) && (
           <p role="alert" className="error">
@@ -130,13 +161,15 @@ export function TripForm({
         <button
           className="link wide"
           type="button"
-          onClick={() =>
+          onClick={() => {
+            if (!validLoad()) return;
+            setWarning("");
             submit({
               ...sample,
               interval,
               load: load ? Number(load) : sample.load,
-            })
-          }
+            });
+          }}
         >
           Explore sample trip with simulated weather
         </button>

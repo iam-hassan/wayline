@@ -36,6 +36,7 @@ type Props = {
   point: Checkpoint | null;
   inspect: (pt: Checkpoint | null) => void;
   full: boolean;
+  paused: boolean;
   expand: () => void;
 };
 
@@ -45,6 +46,8 @@ function marker(
   className: string,
 ) {
   const el = document.createElement("div");
+  // A click on a portal button must not also count as a map click (which closes popups).
+  L.DomEvent.disableClickPropagation(el);
   const icon = L.divIcon({ html: el, iconSize: [0, 0], className });
   const item = L.marker([point.lat, point.lon], {
     icon,
@@ -136,36 +139,83 @@ function Callouts({
       map.off("zoomend resize", place);
     };
   }, [map, trip, anchors]);
-  const [popup, setPopup] = useState<HTMLElement>();
+  const [content] = useState(() => document.createElement("div"));
   useLayoutEffect(() => {
-    if (!point) {
-      setPopup(undefined);
-      return;
-    }
+    if (!point) return;
     const popup = L.popup({
       closeButton: false,
-      autoPanPaddingTopLeft: [18, 80],
-      autoPanPaddingBottomRight: [18, 176],
+      autoPan: false,
       offset: [0, -10],
-      minWidth: 240,
+      minWidth: 190,
       maxWidth: 290,
-    });
-    const el = document.createElement("div");
-    popup.setLatLng([point.lat, point.lon]).setContent(el).openOn(map);
-    setPopup(el);
+    })
+      .setLatLng([point.lat, point.lon])
+      .setContent(content)
+      .openOn(map);
+
+    // Leaflet's default padding does not account for our floating controls.
+    // Measure after React has populated the portal, including load warnings.
+    let restore: (() => void) | undefined;
+    function reveal() {
+      if (!map.hasLayer(popup)) return;
+      const area = map.getContainer().parentElement!;
+      const bounds = area.getBoundingClientRect();
+      const summary =
+        area.querySelector(".map-summary") ??
+        area.querySelector(".heat-toggle");
+      const timeline = area.querySelector(".timeline");
+      const tools = area.querySelector(".map-tools")!.getBoundingClientRect();
+      const top = (summary?.getBoundingClientRect().bottom ?? bounds.top) + 10;
+      const bottom =
+        (timeline?.getBoundingClientRect().top ?? bounds.bottom) - 8;
+      const left = bounds.left + 10;
+      const right = tools.left - 8;
+      popup.options.maxWidth = Math.max(190, Math.min(290, right - left - 36));
+      popup.options.minWidth = Math.min(240, popup.options.maxWidth);
+      popup.update();
+      const box = popup.getElement()!.getBoundingClientRect();
+      const x = Math.min(
+        Math.max(box.left, left),
+        Math.max(left, right - box.width),
+      );
+      const y = Math.min(
+        Math.max(box.top, top),
+        Math.max(top, bottom - box.height),
+      );
+      const dx = Math.round(box.left - x),
+        dy = Math.round(box.top - y);
+      if (dx || dy) {
+        const zoom = map.getZoom();
+        map.panBy([dx, dy], { animate: false });
+        const center = map.getCenter();
+        // Undo only our automatic shift, never a subsequent pan or zoom.
+        restore = () => {
+          if (
+            map.getPane("mapPane") &&
+            map.getZoom() === zoom &&
+            center.equals(map.getCenter())
+          )
+            map.panBy([-dx, -dy], { animate: false });
+        };
+      }
+    }
     const close = () => inspect(null);
+    let frame: number;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reveal);
+    };
     map.on("popupclose", close);
+    map.on("resize viewreset zoomend", schedule);
+    reveal();
     return () => {
+      cancelAnimationFrame(frame);
+      map.off("resize viewreset zoomend", schedule);
       map.off("popupclose", close);
       popup.remove();
+      restore?.();
     };
-  }, [map, point, inspect]);
-  useLayoutEffect(() => {
-    if (popup)
-      map.eachLayer((l) => {
-        if (l instanceof L.Popup) l.update();
-      });
-  }, [map, popup]);
+  }, [map, point, inspect, content]);
   if (!anchors || anchors.all.length !== trip.routes.length) return null;
   return (
     <>
@@ -211,8 +261,7 @@ function Callouts({
         </button>,
         anchors.end.el,
       )}
-      {popup &&
-        point &&
+      {point &&
         createPortal(
           <div className="checkpoint">
             <div className="row between">
@@ -245,7 +294,7 @@ function Callouts({
             </p>
             <Conditions point={point} />
           </div>,
-          popup,
+          content,
         )}
     </>
   );
@@ -417,7 +466,12 @@ export default function TripMap(props: Props) {
     setHour(0);
   }, [trip]);
   return (
-    <section className="map" aria-label="Trip map">
+    <section
+      className={
+        trip.origin.lon > trip.destination.lon ? "map westbound" : "map"
+      }
+      aria-label="Trip map"
+    >
       <div className="canvas" ref={container} />
       {map && visible && <WeatherLayer map={map} trip={trip} hour={hour} />}
       {map && <Roads {...props} map={map} />}
@@ -499,6 +553,7 @@ export default function TripMap(props: Props) {
       </div>
       {visible && (
         <Timeline
+          paused={props.paused}
           selected={selected}
           trip={trip}
           hour={hour}

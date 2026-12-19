@@ -26,12 +26,20 @@ class CitySearch(SimpleTestCase):
             ("San José", "San Jose, CA"),
             ("portland me", "Portland, ME"),
             ("DALLAS, texas", "Dallas, TX"),
+            ("Ft", "Fort Worth, TX"),
+            ("Dallas Texas", "Dallas, TX"),
+            ("Dallas, TX, USA", "Dallas, TX"),
+            ("Charleston West Virginia", "Charleston, WV"),
+            ("Los Angeles California", "Los Angeles, CA"),
+            ("NY City", "New York, NY"),
+            ("Washington D.C.", "Washington, DC"),
         ]:
             with self.subTest(query=query):
                 rows = self.cities(query)
                 self.assertEqual(rows[0]["name"], expected)
                 self.assertLessEqual(len(rows), 7)
                 self.assertEqual(len({c["name"] for c in rows}), len(rows))
+        self.assertEqual([c["name"] for c in self.cities("Redford")], ["Redford, MI"])
         self.assertEqual(self.cities("Da")[0]["zone"], "America/Chicago")
 
     @patch("planner.cities.fetch", side_effect=AssertionError("unexpected provider call"))

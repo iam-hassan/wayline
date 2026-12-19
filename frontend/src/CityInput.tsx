@@ -41,7 +41,15 @@ export function CityInput({ label, value, change }: Props) {
     <div
       className="city"
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        // A fully specified label is unambiguous. Never pick a partial name on blur.
+        const typed = query
+          .trim()
+          .replace(/\s*,\s*/, ", ")
+          .toLowerCase();
+        const exact = results.find((city) => city.name.toLowerCase() === typed);
+        if (exact) choose(exact);
+        else setOpen(false);
       }}
     >
       <label htmlFor={id}>{label}</label>

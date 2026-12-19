@@ -270,6 +270,16 @@
   transform: translate(-19px, -50%);
   padding-left: 5px;
 }
+.westbound .location-marker.origin {
+  flex-direction: row-reverse;
+  transform: translate(-19px, -50%);
+  padding: 5px 10px 5px 5px;
+}
+.westbound .location-marker.destination {
+  flex-direction: row-reverse;
+  transform: translate(calc(-100% + 19px), -50%);
+  padding: 5px 5px 5px 10px;
+}
 .destination > div {
   background: #1c2c4c;
 }
@@ -457,8 +467,13 @@
   color: var(--muted);
   font-size: 12px;
 }
+.checkpoint small {
+  display: block;
+  margin-top: 4px;
+}
 .checkpoint .conditions {
-  gap: 9px;
+  flex-wrap: wrap;
+  gap: 5px 9px;
 }
 .checkpoint .row {
   margin-bottom: 6px;
@@ -497,6 +512,16 @@
     transform: translate(calc(-100% + 19px), 43%);
     flex-direction: row-reverse;
     padding: 4px 5px 4px 10px;
+  }
+  .westbound .location-marker.origin {
+    flex-direction: row;
+    transform: translate(calc(-100% + 19px), 43%);
+    padding: 4px 5px 4px 10px;
+  }
+  .westbound .location-marker.destination {
+    flex-direction: row;
+    transform: translate(-19px, -108%);
+    padding: 4px 10px 4px 5px;
   }
   .map-tools {
     right: 15px;

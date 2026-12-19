@@ -8,7 +8,7 @@ Returns `{"status":"ok"}` if Django is ready. This does not contact external ser
 
 ## GET /api/cities?q=Dallas%2C%20TX
 
-Returns a `cities` array of up to seven US matches. Use the selected object's `name`, `zone`, `lat` and `lon` in a trip. Type a prefix such as `Da`, a full name, or an alias such as `NYC`. Narrow the results with a state, for example `Da, TX`, `Dallas TX` or `Dallas, Texas`. Exact city names and known aliases come first, then prefix matches in population order.
+Returns a `cities` array of up to seven US matches. Use the selected object's `name`, `zone`, `lat` and `lon` in a trip. Type a prefix such as `Da`, a full name, or an alias such as `NYC`. Narrow the results with a state, for example `Da, TX`, `Dallas TX`, `Dallas Texas` or `Dallas, Texas`. Exact city names and known aliases come first, then prefix matches in population order.
 
 ## POST /api/trips
 

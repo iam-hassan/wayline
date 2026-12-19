@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "https://download.geonames.org/export/dump/cities1000.zip"
 ALIASES = {
     "ny": "New York, NY",
+    "nycity": "New York, NY",
     "nyc": "New York, NY",
     "newyorkcity": "New York, NY",
     "la": "Los Angeles, CA",
@@ -27,6 +28,8 @@ def build(rows):
         if fields[8] != "US" or fields[7] in {"PPLQ", "PPLX"} or not fields[17]:
             continue
         name = "New York" if fields[0] == "5128581" else fields[1]
+        if "DUPLICATE OF" in name or "(historical)" in name:
+            continue
         city = (name, fields[10], float(fields[4]), float(fields[5]), fields[17])
         places.append((int(fields[14]), city))
 

@@ -24,13 +24,19 @@ STATES = dict(
     ).split("|")
 )
 STATE_NAMES = {code: state for state, code in STATES.items()}
+# Try longer suffixes first so "West Virginia" wins over "Virginia".
+STATE_SUFFIXES = sorted(
+    [(name.lower(), code) for name, code in STATES.items()]
+    + [(code.lower(), code) for code in STATE_NAMES],
+    key=lambda pair: -len(pair[0]),
+)
 LIMIT = 7
 
 
 def normalize(text):
     text = unicodedata.normalize("NFKD", text.casefold())
     text = re.sub(r"^st\.?\s+", "saint ", text)
-    text = re.sub(r"^ft\.?\s+", "fort ", text)
+    text = re.sub(r"^ft\.?(?:\s+|$)", "fort ", text)
     return "".join(c for c in text if c.isalnum())
 
 
@@ -96,6 +102,8 @@ def lookup(city, states):
             or not item.get("feature_code", "").startswith("PPL")
         ):
             continue
+        if "DUPLICATE OF" in item["name"] or "(historical)" in item["name"]:
+            continue
         label = f"{item['name']}, {code}"
         matches.setdefault(
             label,
@@ -113,20 +121,27 @@ def lookup(city, states):
 
 
 def search(query):
-    city, comma, region = " ".join(query.split()).partition(",")
+    query = " ".join(query.split())
+    query = re.sub(r",\s*(?:usa|us|united states)\.?$", "", query, flags=re.I)
+    city, comma, region = query.partition(",")
     city = city.strip()
-    states = regions(region.strip().lower())
+    states = regions(region.strip().replace(".", "").lower())
     key = normalize(city)
     if not key or not states:
         return []
     matches = local_matches(key, states)
     if not comma and not matches:
-        # Also accept "Dallas TX", while preserving literal multi-word prefixes.
-        name, _, code = city.rpartition(" ")
-        if normalize(name) and code.upper() in STATE_NAMES:
-            city, states = name, {code.upper()}
-            key = normalize(city)
-            matches = local_matches(key, states)
+        # Accept pasted city/state pairs without splitting names like Kansas City.
+        plain = city.replace(".", "")
+        for suffix, code in STATE_SUFFIXES:
+            if plain.lower().endswith(" " + suffix):
+                city = plain[: -len(suffix) - 1]
+                states = {code}
+                key = normalize(city)
+                if not key:
+                    return []
+                matches = local_matches(key, states)
+                break
     if matches or len(key) < 3:
         return matches
     return lookup(city, states)
