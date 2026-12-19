@@ -63,11 +63,6 @@ def search(query):
         for item in data.get("results", []):
             state = item.get("admin1")
             if (
-                not query.strip().isdigit()
-                and city.strip().casefold() not in item["name"].casefold()
-            ):
-                continue
-            if (
                 not state
                 or not item.get("timezone")
                 or not item.get("feature_code", "").startswith("PPL")
@@ -86,9 +81,13 @@ def search(query):
                 }
             )
         cache.set(key, matches, 86400)
-    return [
+    regional = [
         m
         for m in matches
         if m["state"].lower().startswith(region)
         or m["name"].split(", ")[-1].lower().startswith(region)
-    ][:7]
+    ]
+    # Prefer literal city names. Geocoding also resolves aliases such as
+    # "New York City" to the official name "New York".
+    literal = [m for m in regional if city.strip().casefold() in m["name"].split(",")[0].casefold()]
+    return (literal or regional)[:7]

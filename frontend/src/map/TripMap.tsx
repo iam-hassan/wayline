@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Crosshair,
@@ -19,13 +19,15 @@ import {
   day,
   duration,
   risks,
+  reduceMotion,
   type Checkpoint,
   type Route,
   type Trip,
 } from "../trip";
 import { Risk, Conditions } from "../ui";
 import { Timeline } from "./Timeline";
-import { heatmap } from "./heatmap";
+import { WeatherLayer } from "./WeatherLayer";
+import { positionAt, TruckPosition } from "./TruckPosition";
 
 type Props = {
   trip: Trip;
@@ -36,33 +38,6 @@ type Props = {
   full: boolean;
   expand: () => void;
 };
-
-function WeatherLayer({
-  map,
-  trip,
-  hour,
-}: {
-  map: L.Map;
-  trip: Trip;
-  hour: number;
-}) {
-  const grid = useMemo(() => heatmap(trip), [trip]);
-  const layer = useMemo(
-    () => L.imageOverlay("", grid.area, { className: "weather-layer" }),
-    [grid],
-  );
-  useEffect(() => {
-    layer.addTo(map);
-    return () => {
-      layer.remove();
-    };
-  }, [map, layer]);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => layer.setUrl(grid.render(hour)));
-    return () => cancelAnimationFrame(frame);
-  }, [layer, grid, hour]);
-  return null;
-}
 
 function marker(
   point: Pick<Checkpoint, "lat" | "lon">,
@@ -76,7 +51,44 @@ function marker(
     keyboard: false,
     interactive: false,
   }).addTo(map);
-  return { el, item };
+  return { el, item, initial: item.getLatLng() };
+}
+// Preserve each label's preferred location when possible. On shared roads
+// slide it along its route until the actual button bounds clear earlier labels.
+function spaceLabels(
+  map: L.Map,
+  routes: Route[],
+  anchors: ReturnType<typeof marker>[],
+) {
+  const occupied: L.Bounds[] = [];
+  const labels = anchors.map(({ el }) => {
+    const rect = el.firstElementChild!.getBoundingClientRect();
+    const parent = el.getBoundingClientRect();
+    return {
+      size: L.point(rect.width + 10, rect.height + 14),
+      offset: L.point(rect.left - parent.left, rect.top - parent.top),
+    };
+  });
+  anchors.forEach(({ item, initial }, i) => {
+    const { size, offset } = labels[i];
+    const route = routes[i];
+    const candidates = [initial];
+    for (let step = 1; step <= 6; step++) {
+      for (const direction of [1, -1]) {
+        const fraction = 0.5 + direction * step * 0.05;
+        candidates.push(L.latLng(positionAt(route, route.seconds * fraction)));
+      }
+    }
+    for (const pos of candidates) {
+      const corner = map.latLngToContainerPoint(pos).add(offset);
+      const box = L.bounds(corner, corner.add(size));
+      if (occupied.some((other) => other.intersects(box))) continue;
+      item.setLatLng(pos);
+      occupied.push(box);
+      return;
+    }
+    item.setLatLng(initial);
+  });
 }
 function Callouts({
   map,
@@ -110,6 +122,20 @@ function Callouts({
       for (const a of [...all, start, end]) a.item.remove();
     };
   }, [map, trip, stops]);
+  useLayoutEffect(() => {
+    if (
+      !anchors ||
+      anchors.all.length !== trip.routes.length ||
+      !anchors.start.el.isConnected
+    )
+      return;
+    const place = () => spaceLabels(map, trip.routes, anchors.all);
+    place();
+    map.on("zoomend resize", place);
+    return () => {
+      map.off("zoomend resize", place);
+    };
+  }, [map, trip, anchors]);
   const [popup, setPopup] = useState<HTMLElement>();
   useLayoutEffect(() => {
     if (!point) {
@@ -146,6 +172,7 @@ function Callouts({
       {trip.routes.map((r, i) =>
         createPortal(
           <button
+            aria-pressed={selected === r}
             aria-label={"Select " + r.name + ", " + duration(r.seconds)}
             onClick={() => select(r)}
             className={"callout c" + i + (selected === r ? " chosen" : "")}
@@ -225,7 +252,21 @@ function Callouts({
 }
 
 function Roads(props: Props & { map: L.Map }) {
-  const { map, trip, selected, select, inspect } = props;
+  const { map, trip, selected, select, inspect, point } = props;
+  useEffect(() => {
+    if (!point) return;
+    const focus = L.circleMarker([point.lat, point.lon], {
+      radius: 11,
+      color: risks[point.risk],
+      weight: 2.5,
+      fillOpacity: 0.16,
+      interactive: false,
+      className: "point-focus",
+    }).addTo(map);
+    return () => {
+      focus.remove();
+    };
+  }, [map, point]);
   useEffect(() => {
     const layer = L.layerGroup().addTo(map);
     const sorted = [...trip.routes].sort(
@@ -241,12 +282,22 @@ function Roads(props: Props & { map: L.Map }) {
         opacity: 0.97,
         interactive: false,
       }).addTo(layer);
-      L.polyline(r.geometry, {
+      const road = L.polyline(r.geometry, {
         weight,
         color,
         opacity: active ? 1 : 0.88,
         interactive: false,
       }).addTo(layer);
+      if (active && !reduceMotion()) {
+        const path = road.getElement();
+        path?.animate(
+          [
+            { strokeWidth: weight + 3, strokeOpacity: 0.4 },
+            { strokeWidth: weight, strokeOpacity: 1 },
+          ],
+          { duration: 450, easing: "ease-out" },
+        );
+      }
       L.polyline(r.geometry, {
         weight: 14,
         opacity: 0,
@@ -280,6 +331,7 @@ function Roads(props: Props & { map: L.Map }) {
           radius: 10,
           weight: 0,
           fillOpacity: 0,
+          className: "hit-point",
           bubblingMouseEvents: false,
         })
           .addTo(layer)
@@ -311,7 +363,9 @@ function fit(map: L.Map, trip: Trip) {
 }
 
 export default function TripMap(props: Props) {
-  const { trip, full, expand, inspect } = props;
+  const { trip, full, expand, inspect, selected } = props;
+  const color = colors[trip.routes.indexOf(selected)];
+  const arrival = trip.departure + selected.seconds;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<L.Map>();
   const [visible, show] = useState(true);
@@ -367,6 +421,35 @@ export default function TripMap(props: Props) {
       <div className="canvas" ref={container} />
       {map && visible && <WeatherLayer map={map} trip={trip} hour={hour} />}
       {map && <Roads {...props} map={map} />}
+      {map && visible && selected.peak !== 4 && (
+        <TruckPosition
+          key={selected.id}
+          map={map}
+          hour={hour}
+          route={selected}
+          color={color}
+        />
+      )}
+      {full && (
+        <section
+          aria-label="Selected route"
+          className="map-summary float"
+          key={selected.id}
+        >
+          <strong>
+            <span className="swatch" style={{ color }} />
+            {selected.name}
+          </strong>
+          <span>
+            {duration(selected.seconds)} · {Math.round(selected.miles)} mi
+          </span>
+          <span>
+            ETA {day(arrival, trip.destination.zone)} ·{" "}
+            {clock(arrival, trip.destination.zone, true)}
+          </span>
+          <Risk level={selected.peak} />
+        </section>
+      )}
       <button
         className="float heat-toggle"
         role="switch"
@@ -414,7 +497,14 @@ export default function TripMap(props: Props) {
           <Crosshair />
         </button>
       </div>
-      {visible && <Timeline trip={trip} hour={hour} setHour={setHour} />}
+      {visible && (
+        <Timeline
+          selected={selected}
+          trip={trip}
+          hour={hour}
+          setHour={setHour}
+        />
+      )}
     </section>
   );
 }

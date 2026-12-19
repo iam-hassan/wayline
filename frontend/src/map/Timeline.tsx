@@ -1,13 +1,15 @@
-import { CloudSun, Pause, Play } from "lucide-react";
-import { clock, day, levels, risks, type Trip } from "../trip";
+import { CloudSun, Pause, Play, RotateCcw, Truck, Flag } from "lucide-react";
+import { clock, day, levels, risks, type Route, type Trip } from "../trip";
 import { useEffect, useState } from "react";
 
 export function Timeline({
   trip,
+  selected,
   hour,
   setHour,
 }: {
   trip: Trip;
+  selected: Route;
   hour: number;
   setHour: (n: number) => void;
 }) {
@@ -18,10 +20,19 @@ export function Timeline({
       play(false);
       return;
     }
-    const timer = setTimeout(() => setHour(hour + 1), 620);
+    const timer = setTimeout(() => setHour(hour + 1), 880);
     return () => clearTimeout(timer);
   }, [hour, playing, setHour]);
   const ts = trip.departure + 3600 * hour;
+  const finished = hour * 3600 >= selected.seconds;
+  const status =
+    selected.peak === 4
+      ? "No Travel"
+      : hour === 0
+        ? "Departure"
+        : finished
+          ? "After arrival"
+          : "In transit";
   return (
     <div className="timeline float">
       <div className="row between">
@@ -30,6 +41,10 @@ export function Timeline({
           Heatmap forecast
         </h3>
         <span className="time">
+          <span className="phase">
+            {finished ? <Flag /> : <Truck />}
+            {status}
+          </span>
           {day(ts, trip.origin.zone)} · {clock(ts, trip.origin.zone, true)}
         </span>
       </div>
@@ -42,7 +57,7 @@ export function Timeline({
             play(!playing);
           }}
         >
-          {playing ? <Pause /> : <Play />}
+          {playing ? <Pause /> : hour === 48 ? <RotateCcw /> : <Play />}
         </button>
         <div className="track">
           <input

@@ -18,6 +18,7 @@ class Sampling(SimpleTestCase):
         )
         self.assertEqual([p["elapsed"] for p in result["points"]], [0, 1800, 3600, 7200, 10800])
         self.assertEqual(result["points"][3]["lon"], -83.5)
+        self.assertEqual(result["elapsedSeconds"], [0, 3600, 10800])
 
     def test_hourly_weather_semantics(self):
         data = dict(
@@ -41,6 +42,25 @@ class Sampling(SimpleTestCase):
 
 
 class TripAPI(SimpleTestCase):
+    @patch("planner.provider.fetch")
+    def test_city_alias_and_state_filter(self, fetch):
+        fetch.return_value = {
+            "results": [
+                {
+                    "name": "New York",
+                    "admin1": "New York",
+                    "feature_code": "PPL",
+                    "latitude": 40.71,
+                    "longitude": -74.01,
+                    "timezone": "America/New_York",
+                }
+            ]
+        }
+        response = self.client.get("/api/cities", {"q": "New York City, NY"})
+        self.assertEqual(response.json()["cities"][0]["name"], "New York, NY")
+        other = self.client.get("/api/cities", {"q": "New York City, OH"})
+        self.assertEqual(other.json()["cities"], [])
+
     def post(self, **params):
         return self.client.post("/api/trips", params, content_type="application/json")
 
@@ -61,6 +81,10 @@ class TripAPI(SimpleTestCase):
                 )
                 self.assertEqual(pts[-1]["mile"], r["miles"])
                 self.assertEqual(pts[-1]["elapsed"], r["seconds"])
+                times = r["elapsedSeconds"]
+                self.assertEqual(len(times), len(r["geometry"]))
+                self.assertEqual(times, sorted(times))
+                self.assertEqual((times[0], times[-1]), (0, r["seconds"]))
                 self.assertAlmostEqual(sum(r["exposure"]), r["miles"], places=4)
                 self.assertTrue(all(len(p["forecast"]) == 49 for p in pts))
 

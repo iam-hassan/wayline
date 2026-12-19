@@ -36,11 +36,7 @@ export function heatmap(trip: Trip) {
     unproject(base),
     unproject(base.add([width / scale, height / scale])),
   );
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d")!;
-  const img = ctx.createImageData(width, height);
+  const img = new ImageData(width, height);
   const n = width * height;
   const sums = new Float32Array(n),
     mask = new Float32Array(n),
@@ -75,7 +71,7 @@ export function heatmap(trip: Trip) {
       point: points[i],
     };
   });
-  function render(hour: number) {
+  function render(hour: number, ctx: CanvasRenderingContext2D) {
     values.fill(0);
     for (const { indices, weights, point } of samples) {
       const [wind, rain, snow, risk] = point.forecast[hour];
@@ -98,7 +94,6 @@ export function heatmap(trip: Trip) {
           (a[c] + (b[c] - a[c]) * frac) * (c === 3 ? mask[i] : 1);
     }
     ctx.putImageData(img, 0, 0);
-    return canvas.toDataURL();
   }
-  return { area, render };
+  return { area, width, height, render };
 }

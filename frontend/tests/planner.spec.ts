@@ -13,17 +13,26 @@ test("forecast time changes the overlay but keeps ETA risk and ranking", async (
   const card = page.locator(".active").first();
   await expect(card).toContainText("Via US-30");
   const layer = page.locator(".weather-layer");
-  await expect(layer).toHaveAttribute("src", /^data:image/);
-  const before = await layer.getAttribute("src");
+  await expect(layer).toHaveAttribute("data-hour", "0");
+  const image = () =>
+    layer
+      .locator("canvas")
+      .evaluateAll((frames) =>
+        (
+          frames.find((el) => el.style.opacity === "1") as HTMLCanvasElement
+        ).toDataURL(),
+      );
+  const before = await image();
   await page.getByRole("button", { name: "+48h" }).click();
   await expect(page.getByRole("slider")).toHaveValue("48");
-  await expect
-    .poll(async () => (await layer.getAttribute("src")) !== before)
-    .toBeTruthy();
+  await expect(layer).toHaveAttribute("data-hour", "48");
+  expect(await image()).not.toBe(before);
   await expect(card).toContainText("Moderate risk");
   await page.getByRole("button", { name: "Play forecast" }).click();
   await expect(page.getByRole("slider")).toHaveValue("1");
   await page.getByRole("button", { name: "Pause forecast" }).click();
+  await expect(page.locator(".vehicle")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".phase")).toHaveText("In transit");
   await page.getByRole("switch").click();
   await expect(layer).toHaveCount(0);
 });
@@ -47,6 +56,16 @@ test("route cards, map callouts and checkpoints stay synchronized", async ({
     .getByRole("button", { name: "View details for Via US-30" })
     .click();
   await expect(page.locator(".stop")).toHaveCount(8);
+});
+
+test("keyboard users can inspect the highest risk on an alternate route", async ({
+  page,
+}) => {
+  await page
+    .getByRole("button", { name: /Inspect High risk .* for Via I-70/ })
+    .press("Enter");
+  await expect(page.locator(".option.active")).toContainText("I-70");
+  await expect(page.locator(".checkpoint")).toContainText("High risk");
 });
 
 test("saved trips persist and can be removed", async ({ page }) => {
@@ -105,6 +124,7 @@ test("phone layout fits the viewport and the map can expand", async ({
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(375);
   await page.getByRole("button", { name: "Expand map" }).click();
   await expect(page.locator("aside")).toBeHidden();
+  await expect(page.getByLabel("Selected route")).toContainText("ETA");
   await page.getByRole("button", { name: "Exit full map" }).click();
   await expect(page.locator("aside")).toBeVisible();
 });
@@ -146,7 +166,7 @@ test("changing corridors after inspecting a checkpoint draws fresh roads", async
   await page.getByRole("button", { name: /Explore sample/ }).click();
   await expect(page.locator(".origin")).toContainText("New origin");
   await expect(page.locator(".checkpoint")).toHaveCount(0);
-  const roads = page.locator(".leaflet-overlay-pane svg");
+  const roads = page.locator(".leaflet-overlay-pane svg:not(.weather-layer)");
   await expect(roads.locator("path[stroke='#215ff5']").first()).toBeVisible();
   expect((await roads.boundingBox())!.width).toBeGreaterThan(500);
 });

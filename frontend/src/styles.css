@@ -342,6 +342,7 @@ aside {
   cursor: pointer;
 }
 .option {
+  --gutter: 17px;
   position: relative;
   margin-bottom: 13px;
   border: 1px solid #d9e1ec;
@@ -349,23 +350,27 @@ aside {
   background: white;
   transition:
     background 0.2s,
-    border-color 0.2s;
+    border-color 0.2s,
+    box-shadow 0.23s;
 }
 .option:hover {
-  border-color: #95b4fb;
+  border-color: color-mix(in srgb, var(--route) 48%, white);
+  box-shadow: 0 5px 16px #233c6710;
 }
 .option.active {
-  border-color: var(--blue);
-  box-shadow: inset 0 0 0 1px var(--blue);
-  background: #f3f7ff;
+  border-color: var(--route);
+  box-shadow:
+    inset 0 0 0 1px var(--route),
+    0 4px 13px color-mix(in srgb, var(--route) 8%, transparent);
+  background: color-mix(in srgb, var(--route) 5%, white);
 }
 .route-main {
   display: grid;
   width: 100%;
   text-align: left;
   justify-content: stretch;
-  gap: 14px;
-  padding: 17px 18px;
+  gap: 10px;
+  padding: 14px var(--gutter) 0;
   border-radius: 15px;
 }
 .route-main:hover {
@@ -484,10 +489,16 @@ i {
   gap: 7px;
   font-weight: 485;
 }
+.route-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 var(--gutter) 7px;
+}
 .view {
-  position: absolute;
-  right: 13px;
-  bottom: 9px;
+  flex-shrink: 0;
+  margin-right: -4px;
   min-height: 32px;
   color: var(--blue);
   font-size: 12.5px;
@@ -495,9 +506,81 @@ i {
   gap: 1px;
   padding-left: 6px;
 }
-.view:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.view svg,
+.icon.save svg {
+  transition: transform 0.2s ease-out;
+}
+.view:hover svg {
+  transform: translateX(3px);
+}
+.icon.save:active svg {
+  transform: scale(0.8);
+}
+.profile {
+  display: flex;
+  width: calc(100% - 2 * var(--gutter));
+  height: 23px;
+  margin: 0 var(--gutter);
+  position: relative;
+  cursor: crosshair;
+}
+.segments-road {
+  display: flex;
+  height: 5px;
+  gap: 1.5px;
+  width: 100%;
+  pointer-events: none;
+  align-items: center;
+}
+.segments-road span {
+  height: 100%;
+  border-radius: 2px;
+  opacity: 0.82;
+  transition:
+    transform 0.13s,
+    opacity 0.13s;
+}
+.active .segments-road span {
+  opacity: 1;
+}
+.segments-road .preview {
+  transform: scaleY(2);
+  opacity: 1;
+}
+.profile-preview {
+  pointer-events: none;
+  position: absolute;
+  bottom: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--ink);
+  padding: 7px 11px;
+  color: white;
+  border-radius: 8px;
+  font-size: 12px;
+  box-shadow: 0 4px 10px #253d5d20;
+}
+.sidebar-content.detail {
+  animation: reveal-panel 0.25s ease-out;
+}
+.bar,
+.segments-road {
+  animation: show-miles 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes reveal-panel {
+  from {
+    opacity: 0.45;
+    transform: translateX(12px);
+  }
+}
+@keyframes show-miles {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 .note {
   margin: 18px 2px 0;
@@ -567,6 +650,11 @@ th i {
   align-items: center;
   gap: 5px;
 }
+.stop[aria-pressed="true"] {
+  background: #eff5ff;
+  box-shadow: 0 0 0 8px #eff5ff;
+  border-radius: 6px;
+}
 .stop:hover {
   background: var(--light);
 }
@@ -631,10 +719,16 @@ th i {
   }
   .route-main {
     gap: 9px;
-    padding: 13px 16px;
+    padding: 10px var(--gutter) 0;
   }
-  .view {
-    bottom: 5px;
+  .option {
+    --gutter: 15px;
+  }
+  .route-end {
+    padding-bottom: 4px;
+  }
+  .profile {
+    height: 17px;
   }
   .note {
     margin-top: 12px;
@@ -732,10 +826,10 @@ th i {
   }
   .route-main {
     gap: 11px;
-    padding: 15px;
+    padding: 13px var(--gutter) 0;
   }
-  .view {
-    bottom: 7px;
+  .option {
+    --gutter: 15px;
   }
   .detail {
     scroll-margin-top: 10px;
@@ -751,8 +845,8 @@ th i {
   .trip-spec b {
     font-size: 11px;
   }
-  .route-main {
-    padding: 12px;
+  .option {
+    --gutter: 12px;
   }
   .metrics strong {
     font-size: 17px;
@@ -762,10 +856,7 @@ th i {
   .view {
     font-size: 11.5px;
   }
-  .view {
-    bottom: 4px;
-    right: 8px;
-  }
+
   .recommend {
     font-size: 10px;
   }

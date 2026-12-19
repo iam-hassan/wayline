@@ -15,6 +15,7 @@ import { Guide, Modal } from "./ui";
 import {
   asRequest,
   getTrip,
+  reduceMotion,
   initialDeparture,
   inputDate,
   sample,
@@ -101,6 +102,10 @@ export default function App() {
   }, [load]);
   useEffect(() => {
     side.current?.scrollTo(0, 0);
+    if (innerWidth <= 760 && detail)
+      side.current?.scrollIntoView({
+        behavior: reduceMotion() ? "auto" : "smooth",
+      });
   }, [detail]);
   useEffect(() => {
     if (!notice) return;
@@ -201,8 +206,12 @@ export default function App() {
               trip={trip}
               selected={selected}
               select={select}
+              point={point}
               details={detail}
-              open={open}
+              open={(value) => {
+                open(value);
+                inspect(null);
+              }}
               edit={() => edit(current)}
               save={() => toggleSave(current)}
               saved={saved.some((x) => keyOf(x) === keyOf(current))}
@@ -210,7 +219,10 @@ export default function App() {
               inspect={(pt) => {
                 inspect(pt);
                 if (innerWidth <= 760)
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  window.scrollTo({
+                    top: 0,
+                    behavior: reduceMotion() ? "auto" : "smooth",
+                  });
               }}
             />
           </aside>

@@ -125,6 +125,11 @@
   pointer-events: auto;
 }
 .callout {
+  transition:
+    background 0.2s,
+    color 0.2s,
+    scale 0.2s,
+    box-shadow 0.2s;
   transform: translate(-50%, -155%);
   gap: 7px;
   padding: 9px 12px;
@@ -155,6 +160,69 @@
 }
 .weather-layer {
   z-index: -1 !important;
+  pointer-events: none;
+}
+.weather-layer canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.22s ease-out;
+}
+.vehicle {
+  pointer-events: none;
+}
+.truck-position {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  border: 2px solid white;
+  border-radius: 50%;
+  place-items: center;
+  color: white;
+  box-shadow: 0 3px 10px #15284355;
+}
+.truck-position svg {
+  stroke-width: 2.3;
+}
+.hit-point:hover {
+  fill: #16335e;
+  fill-opacity: 0.14;
+}
+.point-focus {
+  animation: ring-in 0.4s ease-out;
+}
+@keyframes ring-in {
+  from {
+    stroke-width: 9;
+    stroke-opacity: 0.1;
+  }
+}
+.map-summary {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  width: max-content;
+  max-width: calc(100% - 520px);
+  padding: 13px 18px;
+  color: #485973;
+  font-size: 13px;
+}
+.map-summary strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.callout:hover {
+  scale: 1.04;
+  box-shadow: 0 4px 12px #15284344;
 }
 .callout.chosen,
 .callout:hover {
@@ -234,9 +302,34 @@
   color: #3565ec;
 }
 .time {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-size: 12.5px;
   color: #3c4b66;
   font-weight: 570;
+}
+.phase {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+  color: #536784;
+  font-size: 12px;
+}
+.phase svg {
+  width: 15px;
+  height: 15px;
+}
+.timeline {
+  animation: show-forecast 0.25s ease-out;
+}
+@keyframes show-forecast {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
 }
 .scrub {
   gap: 19px;
@@ -257,6 +350,12 @@
 }
 .play svg.lucide-play {
   margin-left: 2px;
+}
+.play svg.lucide-rotate-ccw {
+  fill: none;
+}
+.play:active {
+  scale: 0.94;
 }
 .track {
   flex: 1;
@@ -365,6 +464,15 @@
   margin-bottom: 6px;
 }
 @media (max-width: 1050px) {
+  .map-summary {
+    max-width: calc(100% - 120px);
+    top: 76px;
+    font-size: 12px;
+    gap: 6px 12px;
+  }
+  .phase {
+    display: none;
+  }
   .timeline {
     width: calc(100% - 32px);
     padding: 14px 16px;
@@ -448,6 +556,18 @@
   }
 }
 @media (max-width: 760px) {
+  .map-summary {
+    top: 60px;
+    max-width: calc(100% - 80px);
+    left: 10px;
+    transform: none;
+    justify-content: space-between;
+    font-size: 11px;
+    padding: 10px;
+  }
+  .map-summary .risk {
+    font-size: 11px;
+  }
   .map {
     height: clamp(440px, 59dvh, 590px);
     flex: none;

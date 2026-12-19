@@ -89,6 +89,8 @@ def sample(route, interval):
         "seconds": route["seconds"],
         "points": points,
         "geometry": [[round(a, 5), round(b, 5)] for a, b in vertices],
+        # Match the marker on the forecast timeline to the same clock as the ETAs.
+        "elapsedSeconds": [round(t) for t in times],
     }
 
 

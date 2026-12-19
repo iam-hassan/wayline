@@ -11,7 +11,8 @@ Wayline compares US truck routes using the weather expected **when the truck rea
 ## Try it
 
 - The opening trip uses real truck routes and simulated weather. Select **View details** under US-30 to see why an extra nine minutes avoids 50 high-risk miles compared with I-70.
-- Move the forecast slider or press play. The heatmap follows one instant across all routes. Checkpoint colors keep showing conditions at each ETA.
+- Select an orange segment on the I-70 card to inspect the arrival forecast at that mile. With the keyboard, focus the strip and press Enter to jump to the first checkpoint with the highest risk.
+- Press play to follow the truck's projected position. The heatmap shows one instant across all routes and continues through hour 48. Checkpoint colors stay fixed at each ETA.
 - Choose **Edit trip**, enter 42,500 lb and select **Explore sample trip with simulated weather**. The I-90 route changes from High to Severe due to the wind rule.
 - For a live forecast, choose **New trip**. Select two US cities, set departure in the origin's time zone, enter a payload and choose 10, 25 or 50 miles. **Compare routes** calls the live providers.
 

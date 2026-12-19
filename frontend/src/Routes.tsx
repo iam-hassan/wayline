@@ -25,11 +25,13 @@ import {
   type Interval,
   type Checkpoint,
 } from "./trip";
+import { RouteProfile } from "./RouteProfile";
 import { Conditions, Risk } from "./ui";
 
 type Props = {
   trip: Trip;
   selected: Route;
+  point: Checkpoint | null;
   select: (r: Route) => void;
   details: boolean;
   open: (v: boolean) => void;
@@ -42,6 +44,7 @@ type Props = {
 export default function Routes({
   trip,
   selected,
+  point,
   select,
   details,
   open,
@@ -93,7 +96,12 @@ export default function Routes({
           Forecast at arrival · Times in {origin.zone.replaceAll("_", " ")}
         </p>
         {selected.points.map((p, i) => (
-          <button className="stop" key={i} onClick={() => inspect(p)}>
+          <button
+            className="stop"
+            aria-pressed={point === p}
+            key={i}
+            onClick={() => inspect(p)}
+          >
             <div className="row between">
               <b>
                 {i === 0
@@ -209,6 +217,7 @@ export default function Routes({
           return (
             <article
               key={r.id}
+              style={{ "--route": colors[i] } as React.CSSProperties}
               className={"option" + (active ? " active" : "")}
             >
               <button
@@ -244,29 +253,39 @@ export default function Routes({
                   <span>{Math.round(r.miles)} mi</span>
                   <Risk level={r.peak} />
                 </span>
+              </button>
+              <RouteProfile
+                route={r}
+                trip={trip}
+                inspect={(p) => {
+                  select(r);
+                  inspect(p);
+                }}
+              />
+              <div className="route-end">
                 <span className="arrival">
                   <Flag />
                   ETA {nextDay ? day(arrival, destination.zone) + " " : ""}
                   {clock(arrival, destination.zone, true)}
                 </span>
-              </button>
-              <button
-                className="view"
-                onClick={() => {
-                  select(r);
-                  open(true);
-                }}
-                aria-label={"View details for " + r.name}
-              >
-                View details
-                <ChevronRight />
-              </button>
+                <button
+                  className="view"
+                  onClick={() => {
+                    select(r);
+                    open(true);
+                  }}
+                  aria-label={"View details for " + r.name}
+                >
+                  View details
+                  <ChevronRight />
+                </button>
+              </div>
             </article>
           );
         })}
         <p className="note">
           {trip.demo
-            ? "Sample trip with simulated weather. Edit the trip to check live forecasts."
+            ? "Simulated weather · Select a segment to see conditions at arrival."
             : "Forecast by Open-Meteo · Updated " +
               clock(trip.generated, origin.zone, true) +
               ". Drive times exclude stops and traffic."}

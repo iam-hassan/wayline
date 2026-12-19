@@ -32,6 +32,10 @@ function CityInput({
   const [index, setIndex] = useState(0);
   const [message, setMessage] = useState("");
   useEffect(() => {
+    if (open && results[index])
+      document.getElementById(id + index)?.scrollIntoView({ block: "nearest" });
+  }, [open, results, index, id]);
+  useEffect(() => {
     if (value) setQuery(value.name);
   }, [value]);
   useEffect(() => {

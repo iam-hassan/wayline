@@ -17,6 +17,7 @@ export type Route = {
   id: number;
   name: string;
   geometry: [number, number][];
+  elapsedSeconds: number[];
   seconds: number;
   miles: number;
   recommended: boolean;
@@ -42,6 +43,8 @@ export const sample: RequestTrip = { demo: true, load: 32000, interval: 25 };
 export const levels = ["Low", "Moderate", "High", "Severe", "No Travel"];
 export const risks = ["#13b77d", "#efb51d", "#fb812c", "#ed4246", "#92268a"];
 export const colors = ["#215ff5", "#8056d8", "#546b90"];
+export const reduceMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const duration = (seconds: number) => {
   const min = Math.round(seconds / 60);
   return (min >= 60 ? Math.floor(min / 60) + "h " : "") + (min % 60) + "m";
@@ -56,13 +59,13 @@ export function date(
   );
 }
 export const clock = (seconds: number, zone: string, showZone = false) =>
-  date(seconds, zone, {
+  date(Math.round(seconds / 60) * 60, zone, {
     hour: "numeric",
     minute: "2-digit",
     timeZoneName: showZone ? "short" : undefined,
   });
 export const day = (seconds: number, zone: string) =>
-  date(seconds, zone, { month: "short", day: "numeric" });
+  date(Math.round(seconds / 60) * 60, zone, { month: "short", day: "numeric" });
 export function inputDate(seconds: number, timeZone: string) {
   const f = new Intl.DateTimeFormat("sv-SE", {
     timeZone,

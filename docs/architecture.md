@@ -42,7 +42,8 @@ Each interval contributes half its length to either endpoint. This accounts for 
 
 ### Rendering and caching
 
-- Route lines and ETA markers use Leaflet SVG paths. The forecast layer uses a separate Mercator raster, updated with a single animation-frame callback. Its spatial weights are computed once per trip and normalized to avoid overstating the risk of overlapping routes. Color between samples is illustrative.
+- Route lines and ETA markers use Leaflet SVG paths. The projected truck position uses binary search over the same vertex times used for checkpoint ETAs. The risk strips use the same midpoint boundaries as the mileage calculation.
+- The forecast layer blends two reusable canvases in a Mercator projection. Its spatial weights are computed once per trip and normalized to avoid overstating the risk of overlapping routes. Color between samples is illustrative.
 - Checkpoint risk is fixed at arrival. The slider shows weather at a common instant across the corridor, from departure through hour 48. It doesn't shift the departure or recalculate the recommendation.
 - City results cache for 24 hours, route sets for six hours (five minutes when incomplete), weather for 15 minutes. A warm process can reuse these values. Cold starts create fresh caches. Forecast requests use batches of up to 60 positions and at most three workers per process.
 - Saved inputs live in browser local storage. There is no server-side trip history. External services receive city queries or coordinates needed for the request.

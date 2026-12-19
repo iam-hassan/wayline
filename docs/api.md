@@ -51,6 +51,7 @@ with httpx.Client(base_url="http://127.0.0.1:8000/api/", timeout=60) as client:
 | `departure`, `generated` | UTC Unix timestamps in seconds |
 | `routes` | Ranked options. At most one has `recommended: true` |
 | `geometry` | Ordered latitude and longitude pairs |
+| `elapsedSeconds` | Cumulative driving time at each vertex in `geometry`, in seconds |
 | `miles`, `seconds` | Route totals |
 | `peak`, `average`, `exposure` | Worst score, distance-weighted mean and miles per risk level from 0 to 4 |
 | `points` | Origin, interval checkpoints and destination |
