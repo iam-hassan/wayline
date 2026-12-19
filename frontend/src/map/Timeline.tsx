@@ -27,7 +27,7 @@ export function Timeline({
       <div className="row between">
         <h3>
           <CloudSun />
-          Weather forecast
+          Heatmap forecast
         </h3>
         <span className="time">
           {day(ts, trip.origin.zone)} · {clock(ts, trip.origin.zone, true)}
@@ -80,6 +80,7 @@ export function Timeline({
         </div>
       </div>
       <div className="legend">
+        <span className="legend-note">Dots show risk at arrival</span>
         {levels.map((l, i) => (
           <span key={l}>
             <i style={{ background: risks[i] }} />
