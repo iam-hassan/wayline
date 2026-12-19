@@ -146,7 +146,7 @@ function Callouts({
       {trip.routes.map((r, i) =>
         createPortal(
           <button
-            aria-label={"Select " + r.name}
+            aria-label={"Select " + r.name + ", " + duration(r.seconds)}
             onClick={() => select(r)}
             className={"callout c" + i + (selected === r ? " chosen" : "")}
             style={{ "--color": colors[i] } as React.CSSProperties}
@@ -159,21 +159,29 @@ function Callouts({
         ),
       )}
       {createPortal(
-        <div className="location-marker origin">
+        <button
+          aria-label={"Origin conditions in " + trip.origin.name}
+          className="location-marker origin"
+          onClick={() => inspect(stops[0])}
+        >
           <span>{trip.origin.name.split(",")[0]}</span>
           <div>
             <Navigation />
           </div>
-        </div>,
+        </button>,
         anchors.start.el,
       )}
       {createPortal(
-        <div className="location-marker destination">
+        <button
+          aria-label={"Destination conditions in " + trip.destination.name}
+          className="location-marker destination"
+          onClick={() => inspect(stops.at(-1)!)}
+        >
           <div>
             <MapPin />
           </div>
           <span>{trip.destination.name.split(",")[0]}</span>
-        </div>,
+        </button>,
         anchors.end.el,
       )}
       {popup &&
@@ -198,6 +206,12 @@ function Callouts({
               </button>
             </div>
             <Risk level={point.risk} />
+            {point.loadAdjusted && (
+              <small>
+                Risk increased by the {trip.load.toLocaleString("en-US")} lb
+                load
+              </small>
+            )}
             <p>
               ETA {day(trip.departure + point.elapsed, trip.origin.zone)} ·{" "}
               {clock(trip.departure + point.elapsed, trip.origin.zone, true)}
@@ -308,7 +322,7 @@ export default function TripMap(props: Props) {
       attributionControl: false,
       zoomSnap: 0.1,
       zoomDelta: 1,
-      preferCanvas: true,
+      preferCanvas: false,
       scrollWheelZoom: true,
       minZoom: 3,
       maxZoom: 17,

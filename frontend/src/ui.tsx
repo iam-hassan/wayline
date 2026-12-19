@@ -61,15 +61,15 @@ export function Conditions({ point }: { point: Checkpoint }) {
   return (
     <div className="conditions">
       <span>
-        <Wind />
+        <Wind aria-label="Wind" role="img" />
         {+point.wind.toFixed(2)} mph
       </span>
       <span>
-        <CloudRain />
+        <CloudRain aria-label="Rain" role="img" />
         {point.rain} in/h
       </span>
       <span>
-        <Snowflake />
+        <Snowflake aria-label="Snow" role="img" />
         {point.snow} in/h
       </span>
     </div>

@@ -10,6 +10,7 @@ export type Checkpoint = {
   rain: number;
   snow: number;
   risk: number;
+  loadAdjusted: boolean;
   forecast: Forecast[];
 };
 export type Route = {
@@ -126,7 +127,8 @@ export function explanation(route: Route, routes: Route[]) {
         Number(miles.toFixed(1)) +
         " fewer " +
         levels[n].toLowerCase() +
-        "-risk miles" +
+        "-risk miles than " +
+        compare.name +
         (diff > 0
           ? " for " + diff + " extra minutes."
           : " and is at least as fast.")

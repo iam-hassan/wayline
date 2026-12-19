@@ -53,7 +53,7 @@ function CityInput({
         if (!response.ok) throw new Error();
         setResults(data.cities);
         setMessage(
-          data.cities.length ? "" : "No matches. Try a US city or ZIP code.",
+          data.cities.length ? "" : "No matches. Try a different US city.",
         );
       } catch {
         if (!controller.signal.aborted)
@@ -242,6 +242,8 @@ export function TripForm({
           </small>
           <input
             type="datetime-local"
+            min={inputDate(Date.now() / 1000 - 60, zone)}
+            max={inputDate(Date.now() / 1000 + 5 * 86400, zone)}
             value={local}
             required
             onChange={(e) => setDeparture(e.target.value)}

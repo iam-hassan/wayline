@@ -100,4 +100,7 @@ def fill_weather(routes, departure, load, demo):
             return [*weather, classify(*weather, load)]
 
         point["wind"], point["rain"], point["snow"], point["risk"] = at(point["elapsed"])
+        point["loadAdjusted"] = point["risk"] > classify(
+            point["wind"], point["rain"], point["snow"], 0
+        )
         point["forecast"] = [at(hour * 3600) for hour in range(49)]

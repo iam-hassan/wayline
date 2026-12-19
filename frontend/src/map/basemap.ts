@@ -88,7 +88,7 @@ const labelRules: LabelRule[] = [
   {
     dataLayer: "place",
     filter: (z, f) =>
-      z >= 8 &&
+      z >= 9 &&
       (f.props.class === "town" || (z >= 10 && f.props.class === "village")),
     symbolizer: new CenteredTextSymbolizer({
       font: "490 11px Inter",
@@ -118,7 +118,7 @@ export async function basemap(signal: AbortSignal): Promise<L.Layer> {
       sources: { "": { url: tiles[0], levelDiff: 0, maxDataZoom: 14 } },
       paintRules,
       labelRules,
-      devicePixelRatio: 2,
+      devicePixelRatio: Math.min(1.5, Math.max(1.25, window.devicePixelRatio)),
       backgroundColor: "#f7f7f2",
       attribution:
         '<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · ' +

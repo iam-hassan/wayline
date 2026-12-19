@@ -61,7 +61,7 @@ export default function App() {
     inspect(null);
   }, []);
   const load = useCallback(
-    async (request: RequestTrip) => {
+    async (request: RequestTrip, initial = false) => {
       controller.current?.abort();
       const c = new AbortController();
       controller.current = c;
@@ -74,7 +74,7 @@ export default function App() {
         setTrip(next);
         select(next.routes[0]);
         open(false);
-        setPanel(null);
+        if (!initial) setPanel(null);
         setFull(false);
         side.current?.scrollTo(0, 0);
       } catch (e) {
@@ -96,7 +96,7 @@ export default function App() {
     [select],
   );
   useEffect(() => {
-    load(sample);
+    load(sample, true);
     return () => controller.current?.abort();
   }, [load]);
   useEffect(() => {
@@ -115,8 +115,10 @@ export default function App() {
     return () => window.removeEventListener("keydown", key);
   }, [panel, point]);
   function close() {
-    controller.current?.abort();
-    setBusy(false);
+    if (trip || !busy) {
+      controller.current?.abort();
+      setBusy(false);
+    }
     setError("");
     setPanel(null);
   }
@@ -213,6 +215,12 @@ export default function App() {
             />
           </aside>
           <TripMap
+            key={[
+              trip.origin.lat,
+              trip.origin.lon,
+              trip.destination.lat,
+              trip.destination.lon,
+            ].join(",")}
             trip={trip}
             selected={selected}
             select={select}

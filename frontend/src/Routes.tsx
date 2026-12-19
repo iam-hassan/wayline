@@ -110,6 +110,11 @@ export default function Routes({
               {clock(departure + p.elapsed, origin.zone, true)}
             </div>
             <Conditions point={p} />
+            {p.loadAdjusted && (
+              <small>
+                Risk increased by the {load.toLocaleString("en-US")} lb load
+              </small>
+            )}
           </button>
         ))}
       </div>

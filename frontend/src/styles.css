@@ -74,7 +74,7 @@ a:focus-visible {
   outline: 3px solid #6296ff;
   outline-offset: 2px;
 }
-svg {
+svg.lucide {
   width: 18px;
   height: 18px;
   stroke-width: 1.9;

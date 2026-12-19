@@ -60,6 +60,9 @@ fieldset {
   color: var(--ink);
   min-width: 0;
 }
+.field input:focus-visible {
+  outline: none;
+}
 .field input {
   background: none;
   border: none;
