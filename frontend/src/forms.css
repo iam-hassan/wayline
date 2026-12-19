@@ -105,7 +105,9 @@ fieldset {
   background: white;
   width: 100%;
   box-shadow: 0 7px 27px #13264330;
-  max-height: 225px;
+  max-height: min(222px, 39dvh);
+  border: 1px solid var(--line);
+  overscroll-behavior: contain;
   overflow: auto;
 }
 .suggestions p {
@@ -115,12 +117,25 @@ fieldset {
 }
 .suggestions button {
   width: 100%;
-  padding: 11px 10px;
+  padding: 12px 10px;
+  text-align: left;
   justify-content: start;
   border-radius: 7px;
 }
-.suggestions button[aria-selected="true"],
+.suggestions .enter-hint {
+  margin-left: auto;
+  width: 15px;
+  height: 15px;
+}
+@media (hover: none) {
+  .suggestions .enter-hint {
+    display: none;
+  }
+}
 .suggestions button:hover {
+  background: #f5f8fd;
+}
+.suggestions button[aria-selected="true"] {
   background: #eef4ff;
   color: var(--blue);
 }

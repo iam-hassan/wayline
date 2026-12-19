@@ -18,7 +18,7 @@ Wayline compares US truck routes using the weather expected **when the truck rea
 
 ## Run locally
 
-Use Python 3.13 and Node.js 24. The default configuration needs no API keys or database. Live searches, live trips and base map tiles need network access.
+Use Python 3.13 and Node.js 24. The default configuration needs no API keys or database. The US city index works locally. Live trips, additional geocoding and base map tiles need network access.
 
 ```sh
 git clone https://github.com/iam-hassan/wayline.git
@@ -56,6 +56,7 @@ Playwright starts both development servers automatically when run from the activ
 
 | Path | Responsibility |
 | --- | --- |
+| [planner/cities.py](planner/cities.py) | City prefixes, state filters, common aliases and geocoding fallback |
 | [planner/trips.py](planner/trips.py) | Input validation, time zones and trip orchestration |
 | [planner/routing.py](planner/routing.py) | Truck alternatives, geometry and distance-based ETA sampling |
 | [planner/weather.py](planner/weather.py) | Hourly forecast batches, cache and sample conditions |
@@ -72,4 +73,4 @@ The checked-in [Vercel configuration](vercel.json) serves Vite assets from the C
 
 This is a trip comparison tool. It uses a generic truck profile and driving time without rest stops or live traffic. Payload affects weather risk. It does not establish legal vehicle clearance. The forecast window starts at departure, which can be up to five days ahead. Public services can rate-limit requests or return fewer than three distinct roads. Wayline reports incomplete coverage and never substitutes simulated conditions for a live request.
 
-Routes use [Valhalla](https://valhalla.openstreetmap.de/) and [OpenStreetMap](https://www.openstreetmap.org/copyright). Map tiles come from [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/). Live forecasts and geocoding use [Open-Meteo](https://open-meteo.com/). See the [technical notes](docs/architecture.md) for assumptions, fallback behavior and provider limits.
+Routes use [Valhalla](https://valhalla.openstreetmap.de/) and [OpenStreetMap](https://www.openstreetmap.org/copyright). Map tiles come from [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/). The US city directory is adapted from [GeoNames](https://www.geonames.org/export/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Live forecasts and additional geocoding use [Open-Meteo](https://open-meteo.com/). See the [technical notes](docs/architecture.md) for assumptions, fallback behavior and provider limits.

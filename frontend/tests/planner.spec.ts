@@ -77,6 +77,76 @@ test("saved trips persist and can be removed", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("No saved trips yet");
 });
 
+test("short city prefixes work on both fields before the server responds", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/cities?*", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { cities: [] } }).catch(() => {});
+  });
+  await page.getByRole("button", { name: "Edit trip" }).click();
+  const origin = page.getByRole("combobox", { name: "Origin" });
+  const destination = page.getByRole("combobox", { name: "Destination" });
+  const first = page.getByRole("listbox").getByRole("option").first();
+  const pending = page.waitForRequest("**/api/cities?q=da");
+  await origin.fill("Da");
+  await pending;
+  await expect(first).toHaveText("Dallas, TX");
+  await origin.press("l");
+  await expect(first).toHaveText("Dallas, TX");
+  await origin.press("Backspace");
+  await expect(first).toHaveText("Dallas, TX");
+  await origin.press("ArrowDown");
+  await expect(
+    page.getByRole("listbox").getByRole("option", { selected: true }),
+  ).toHaveText("Dayton, OH");
+  await origin.press("ArrowUp");
+  await origin.press("Enter");
+  await expect(origin).toHaveValue("Dallas, TX");
+  await destination.fill("Ho");
+  await expect(first).toHaveText("Houston, TX");
+  await first.click();
+  release();
+  await expect(destination).toHaveValue("Houston, TX");
+  await page.getByRole("button", { name: "Swap cities" }).click();
+  await expect(destination).toHaveValue("Dallas, TX");
+  await expect(origin).toHaveValue("Houston, TX");
+});
+
+test("a late search cannot replace a newer city's results", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/cities?q=da", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { cities: [] } }).catch(() => {});
+  });
+  await page.getByRole("button", { name: "New trip" }).click();
+  const origin = page.getByRole("combobox", { name: "Origin" });
+  const pending = page.waitForRequest("**/api/cities?q=da");
+  await origin.fill("Da");
+  await pending;
+  await origin.fill("Da, TX");
+  await expect(page.getByRole("option", { name: "Dalhart, TX" })).toBeVisible();
+  release();
+  await expect(
+    page.getByRole("listbox").getByRole("option").first(),
+  ).toHaveText("Dallas, TX");
+  await origin.press("Escape");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await origin.press("ArrowDown");
+  await page.getByRole("option", { name: "Dalhart, TX" }).click();
+  await expect(origin).toHaveValue("Dalhart, TX");
+});
+
 test("new trip validates city selection and recovers from service errors", async ({
   page,
 }) => {

@@ -175,7 +175,19 @@ export function Guide() {
         >
           Valhalla
         </a>{" "}
-        using OpenStreetMap. Live weather and city search by{" "}
+        using OpenStreetMap. City data adapted from{" "}
+        <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">
+          GeoNames
+        </a>{" "}
+        (
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          CC BY 4.0
+        </a>
+        ). Live weather and additional city results by{" "}
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
           Open-Meteo
         </a>

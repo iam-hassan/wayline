@@ -4,7 +4,8 @@ from django.conf import settings
 from django.http import FileResponse, JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 
-from .provider import Unavailable, search
+from .cities import search
+from .provider import Unavailable
 from .trips import InvalidTrip, plan
 
 
@@ -20,7 +21,7 @@ def index(request):
 @require_GET
 def cities(request):
     query = request.GET.get("q", "").strip()
-    if not 2 <= len(query) <= 90 or len(query.partition(",")[0].strip()) < 2:
+    if not query or len(query) > 90:
         return JsonResponse({"cities": []})
     try:
         return JsonResponse({"cities": search(query)})

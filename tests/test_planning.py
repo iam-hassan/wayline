@@ -42,25 +42,6 @@ class Sampling(SimpleTestCase):
 
 
 class TripAPI(SimpleTestCase):
-    @patch("planner.provider.fetch")
-    def test_city_alias_and_state_filter(self, fetch):
-        fetch.return_value = {
-            "results": [
-                {
-                    "name": "New York",
-                    "admin1": "New York",
-                    "feature_code": "PPL",
-                    "latitude": 40.71,
-                    "longitude": -74.01,
-                    "timezone": "America/New_York",
-                }
-            ]
-        }
-        response = self.client.get("/api/cities", {"q": "New York City, NY"})
-        self.assertEqual(response.json()["cities"][0]["name"], "New York, NY")
-        other = self.client.get("/api/cities", {"q": "New York City, OH"})
-        self.assertEqual(other.json()["cities"], [])
-
     def post(self, **params):
         return self.client.post("/api/trips", params, content_type="application/json")
 

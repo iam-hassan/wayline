@@ -9,7 +9,8 @@ flowchart LR
     A[React] -->|city prefix| B[Django views]
     A -->|trip request| B
     B --> C[Trip service]
-    B --> D[Open-Meteo geocoding]
+    B --> J[US city index]
+    J -->|unlisted places| D[Open-Meteo geocoding]
     C --> E[Valhalla truck routes]
     E --> F[Distance sampling and ETA]
     F --> G[Open-Meteo hourly forecasts]
@@ -17,6 +18,12 @@ flowchart LR
     H --> I[Ranked routes]
     I --> A
 ```
+
+### City suggestions
+
+Opening the trip form loads the 1,000 most populous places in a separate browser asset. Django searches the full US directory, filtered by state when provided. Both lists use the same population ordering and aliases. The browser debounces requests for 150 ms, cancels outdated queries and caches the last 80 searches. Unlisted queries with at least three characters can use Open-Meteo geocoding.
+
+Run `python scripts/build_cities.py` to regenerate both indexes from the [GeoNames cities1000 extract](https://download.geonames.org/export/dump/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The script filters US places, excludes abandoned settlements and city sections, standardizes New York's label, and keeps the most populous record for each city and state.
 
 ### Routing and sampling
 
@@ -45,7 +52,7 @@ Each interval contributes half its length to either endpoint. This accounts for 
 - Route lines and ETA markers use Leaflet SVG paths. The projected truck position uses binary search over the same vertex times used for checkpoint ETAs. The risk strips use the same midpoint boundaries as the mileage calculation.
 - The forecast layer blends two reusable canvases in a Mercator projection. Its spatial weights are computed once per trip and normalized to avoid overstating the risk of overlapping routes. Color between samples is illustrative.
 - Checkpoint risk is fixed at arrival. The slider shows weather at a common instant across the corridor, from departure through hour 48. It doesn't shift the departure or recalculate the recommendation.
-- City results cache for 24 hours, route sets for six hours (five minutes when incomplete), weather for 15 minutes. A warm process can reuse these values. Cold starts create fresh caches. Forecast requests use batches of up to 60 positions and at most three workers per process.
+- Additional geocoding results cache for 24 hours, route sets for six hours (five minutes when incomplete), weather for 15 minutes. A warm process can reuse these values. Cold starts create fresh caches. Forecast requests use batches of up to 60 positions and at most three workers per process.
 - Saved inputs live in browser local storage. There is no server-side trip history. External services receive city queries or coordinates needed for the request.
 
 ## Provider notes
