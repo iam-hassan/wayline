@@ -1,0 +1,17 @@
+github-profile/
+opencode.json
+*.pdf
+.venv/
+.env*
+.impeccable/
+tmp/
+**/node_modules/
+**/__pycache__/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+docs/
+tests/
+*.log
+.ruff_cache/
+.git/

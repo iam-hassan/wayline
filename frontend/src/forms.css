@@ -1,0 +1,212 @@
+dialog {
+  padding: 0;
+  border: none;
+  width: min(475px, 94vw);
+  border-radius: 19px;
+  color: var(--ink);
+  box-shadow: 0 20px 75px #11274840;
+  max-height: 92dvh;
+  animation: appear 0.22s ease-out;
+}
+dialog::backdrop {
+  background: #0e1e3c64;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+.modal-body {
+  padding: 24px 28px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 19px;
+}
+.trip-form {
+  margin-top: 20px;
+}
+.trip-form label {
+  display: block;
+  font-weight: 590;
+  font-size: 13px;
+}
+.trip-form label small {
+  font-weight: 440;
+  float: right;
+}
+.field,
+.trip-form input[type="datetime-local"] {
+  border: 1px solid #cdd7e6;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  height: 44px;
+  width: 100%;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.field input,
+.trip-form input[type="datetime-local"] {
+  font-size: 14px;
+  font-weight: 480;
+  color: var(--ink);
+  min-width: 0;
+}
+.field input {
+  background: none;
+  border: none;
+  padding: 0;
+  flex: 1;
+  height: 100%;
+  outline: none;
+}
+.field:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #dbe8ff;
+}
+.field .icon {
+  margin-right: -8px;
+}
+.cities {
+  position: relative;
+  display: grid;
+  gap: 18px;
+}
+.city {
+  position: relative;
+}
+.swap {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-24%);
+  border: 1px solid var(--line);
+  background: white;
+  z-index: 1;
+  color: var(--blue);
+}
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 3;
+  border-radius: 11px;
+  padding: 5px;
+  background: white;
+  width: 100%;
+  box-shadow: 0 7px 27px #13264330;
+  max-height: 225px;
+  overflow: auto;
+}
+.suggestions p {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 10px;
+}
+.suggestions button {
+  width: 100%;
+  padding: 11px 10px;
+  justify-content: start;
+  border-radius: 7px;
+}
+.suggestions button[aria-selected="true"],
+.suggestions button:hover {
+  background: #eef4ff;
+  color: var(--blue);
+}
+.segments {
+  display: flex;
+  background: #ecf1f8;
+  border-radius: 10px;
+  padding: 4px;
+  margin-top: 9px;
+}
+.segments button {
+  flex: 1;
+  height: 35px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.segments button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 5px #21305017;
+  color: var(--blue);
+}
+.wide {
+  width: 100%;
+}
+.link.wide {
+  font-size: 12px;
+}
+.error {
+  color: #aa232d;
+  background: #fff2f2;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.guide p,
+.saved-list p {
+  margin: 15px 0;
+  font-size: 13.5px;
+  color: #45546c;
+}
+.guide table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.guide th,
+.guide td {
+  text-align: left;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.guide h3 {
+  margin-top: 22px;
+}
+.guide small {
+  line-height: 1.6;
+}
+.saved-list > .row {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.saved-list > .row > button:first-child {
+  display: grid;
+  text-align: left;
+  justify-content: start;
+  font-size: 13px;
+}
+.saved-list b svg {
+  vertical-align: middle;
+}
+.saved-list > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--blue);
+  margin: 24px 0 12px;
+}
+@media (max-width: 500px) {
+  .modal-body {
+    padding: 20px 16px;
+  }
+  .guide table {
+    font-size: 10.5px;
+  }
+  .field input,
+  .trip-form input[type="datetime-local"] {
+    font-size: 16px;
+  }
+  .trip-form label small {
+    font-size: 11px;
+  }
+}
