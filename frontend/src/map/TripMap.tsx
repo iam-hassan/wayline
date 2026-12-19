@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  checkpointZone,
   clock,
   colors,
   day,
@@ -102,6 +103,7 @@ function Callouts({
   inspect,
 }: Props & { map: L.Map }) {
   const stops = selected.points;
+  const zone = checkpointZone(trip, selected, point);
   const [anchors, setAnchors] = useState<{
     all: ReturnType<typeof marker>[];
     start: ReturnType<typeof marker>;
@@ -289,8 +291,8 @@ function Callouts({
               </small>
             )}
             <p>
-              ETA {day(trip.departure + point.elapsed, trip.origin.zone)} ·{" "}
-              {clock(trip.departure + point.elapsed, trip.origin.zone, true)}
+              ETA {day(trip.departure + point.elapsed, zone)} ·{" "}
+              {clock(trip.departure + point.elapsed, zone, true)}
             </p>
             <Conditions point={point} />
           </div>,

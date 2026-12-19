@@ -58,6 +58,17 @@ export function date(
     seconds * 1000,
   );
 }
+// The arrival clock must agree across the route card, strip, popup and list.
+export function checkpointZone(
+  trip: Trip,
+  route: Route,
+  point: Checkpoint | null,
+) {
+  return point === route.points.at(-1)
+    ? trip.destination.zone
+    : trip.origin.zone;
+}
+
 export const clock = (seconds: number, zone: string, showZone = false) =>
   date(Math.round(seconds / 60) * 60, zone, {
     hour: "numeric",

@@ -29,7 +29,7 @@ Run `python scripts/build_cities.py` to regenerate both indexes from the [GeoNam
 
 1. Request two alternatives with Valhalla's truck profile. If necessary, try a bounded sequence of perpendicular midpoint offsets with a through waypoint. Discard routes over 1.65 times the first route's distance and near-duplicates sharing over 92% of the smaller route's rounded vertex set. This is a heuristic. A limited road network can yield fewer than three options.
 2. Decode each leg at polyline precision 6. Distribute maneuver time and distance across its vertices in proportion to local segment lengths. Normalize to the API totals and use binary search to interpolate position and elapsed time at each mile mark. Always include origin and destination.
-3. Use UTC instants throughout. The form rejects nonexistent and ambiguous daylight-saving times. The overview shows destination-local arrival and the list shows a consistent origin clock for comparisons.
+3. Use UTC instants throughout. The form rejects nonexistent and ambiguous daylight-saving times. The overview, map and checkpoint list show arrival in the destination’s time zone. Intermediate checkpoints and the heatmap timeline use the origin clock for comparisons.
 
 ### Weather and scoring
 

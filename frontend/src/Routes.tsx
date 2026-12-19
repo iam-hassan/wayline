@@ -13,6 +13,7 @@ import {
   Weight,
 } from "lucide-react";
 import {
+  checkpointZone,
   clock,
   day,
   duration,
@@ -93,38 +94,44 @@ export default function Routes({
         </div>
         <h3>Checkpoints ({selected.points.length})</h3>
         <p className="muted">
-          Forecast at arrival · Times in {origin.zone.replaceAll("_", " ")}
+          Forecast at arrival ·{" "}
+          {origin.zone === destination.zone
+            ? "Times in " + origin.zone.replaceAll("_", " ")
+            : "Times follow the origin clock until the final stop, shown in local time."}
         </p>
-        {selected.points.map((p, i) => (
-          <button
-            className="stop"
-            aria-pressed={point === p}
-            key={i}
-            onClick={() => inspect(p)}
-          >
-            <div className="row between">
-              <b>
-                {i === 0
-                  ? "Origin"
-                  : i === selected.points.length - 1
-                    ? "Destination"
-                    : "Mile " + p.mile}
-              </b>
-              <Risk level={p.risk} />
-            </div>
-            <div className="row muted">
-              <Clock3 />
-              {day(departure + p.elapsed, origin.zone)} ·{" "}
-              {clock(departure + p.elapsed, origin.zone, true)}
-            </div>
-            <Conditions point={p} />
-            {p.loadAdjusted && (
-              <small>
-                Risk increased by the {load.toLocaleString("en-US")} lb load
-              </small>
-            )}
-          </button>
-        ))}
+        {selected.points.map((p, i) => {
+          const zone = checkpointZone(trip, selected, p);
+          return (
+            <button
+              className="stop"
+              aria-pressed={point === p}
+              key={i}
+              onClick={() => inspect(p)}
+            >
+              <div className="row between">
+                <b>
+                  {i === 0
+                    ? "Origin"
+                    : i === selected.points.length - 1
+                      ? "Destination"
+                      : "Mile " + p.mile}
+                </b>
+                <Risk level={p.risk} />
+              </div>
+              <div className="row muted">
+                <Clock3 />
+                {day(departure + p.elapsed, zone)} ·{" "}
+                {clock(departure + p.elapsed, zone, true)}
+              </div>
+              <Conditions point={p} />
+              {p.loadAdjusted && (
+                <small>
+                  Risk increased by the {load.toLocaleString("en-US")} lb load
+                </small>
+              )}
+            </button>
+          );
+        })}
       </div>
     );
 

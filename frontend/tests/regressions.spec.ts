@@ -93,8 +93,12 @@ test("phone endpoint and checkpoint popups clear the controls after resize", asy
   const destination = page.getByRole("button", {
     name: /Destination conditions/,
   });
+  const arrival = (
+    await page.locator(".option.active .arrival").innerText()
+  ).split("ETA ")[1];
   await destination.click();
   await expect(page.locator(".checkpoint")).toContainText("Destination");
+  await expect(page.locator(".checkpoint")).toContainText(arrival);
   await page.getByLabel("Close checkpoint").click();
   await page.locator(".profile").nth(2).press("Enter");
   const visible = () =>

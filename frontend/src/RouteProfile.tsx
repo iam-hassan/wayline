@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  checkpointZone,
   clock,
   levels,
   risks,
@@ -71,7 +72,11 @@ export function RouteProfile({ route, trip, inspect }: Props) {
         <span className="profile-preview" aria-hidden="true">
           <i style={{ background: risks[preview.risk] }} />
           Mile {Math.round(preview.mile)} · {levels[preview.risk]} ·{" "}
-          {clock(trip.departure + preview.elapsed, trip.origin.zone, true)}
+          {clock(
+            trip.departure + preview.elapsed,
+            checkpointZone(trip, route, preview),
+            true,
+          )}
         </span>
       )}
     </button>
